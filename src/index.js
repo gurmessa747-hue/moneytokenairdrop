@@ -7,6 +7,7 @@ const CHANNELS = {
 };
 
 const ADMIN_ID = "761418905";
+const ADMIN_SECRET = "12451245";
 
 export default {
   async fetch(request, env) {
@@ -167,6 +168,11 @@ async function handleMarkPaid(request, env) {
 
 async function handleAdmin(request, env) {
   const url = new URL(request.url);
+  const secret = url.searchParams.get("key");
+  if (secret !== ADMIN_SECRET) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
   const page = Math.max(0, Number(url.searchParams.get("page") || 0));
   const limit = 20;
   const all = [];
@@ -180,8 +186,8 @@ async function handleAdmin(request, env) {
     }
   }
   const pending = all.slice(page * limit, (page + 1) * limit);
-  const prev = page > 0 ? `<a href="?page=${page-1}">Prev</a>` : "";
-  const next = all.length > (page + 1) * limit ? `<a href="?page=${page+1}">Next</a>` : "";
+  const prev = page > 0 ? `<a href="?key=${ADMIN_SECRET}&page=${page-1}">Prev</a>` : "";
+  const next = all.length > (page + 1) * limit ? `<a href="?key=${ADMIN_SECRET}&page=${page+1}">Next</a>` : "";
 
   const html = `<!DOCTYPE html>
 <html>
@@ -198,7 +204,7 @@ async function handleAdmin(request, env) {
 </head>
 <body>
   <h1>Pending Withdrawals</h1>
-  <div class="pager">${prev}${next}</div>
+  <div class="pager">${prev} ${next}</div>
   ${pending.length ? pending.map(p => `
     <div class="card">
       User ID: <b>${p.userId}</b><br>
@@ -207,7 +213,7 @@ async function handleAdmin(request, env) {
       <button onclick="mark('${p.userId}', ${p.index})">Mark as Paid</button>
     </div>
   `).join("") : "<p>No pending withdrawals on this page</p>"}
-  <div class="pager">${prev}${next}</div>
+  <div class="pager">${prev} ${next}</div>
   <script>
     async function mark(userId, index) {
       const res = await fetch("/admin-mark-paid", {
@@ -224,4 +230,4 @@ async function handleAdmin(request, env) {
 </html>`;
 
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
-}
+      }
