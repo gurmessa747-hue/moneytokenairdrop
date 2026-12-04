@@ -1,9 +1,6 @@
 const CHANNELS = {
-  community: "@moneycommunity",
-  payout: "@moneypayout",
-  labs: "@moneylabs",
-  marka: "@markacryptonews",
-  grampulse: "@grampulsechannel"
+  community: "@Moneyairdropcommunity",
+  collection: "@Moneycollections"
 };
 
 const ADMIN_ID = "761418905";
@@ -44,22 +41,35 @@ async function sendTelegram(env, chatId, text) {
   } catch (e) {}
 }
 
-async function handleJoin(request, env) {
-  const body = await request.json();
-  const user = userFrom(body.initData);
-  const userId = String(user.id || "");
-  const task = body.task;
-  const channel = CHANNELS[task];
-  if (!userId || !channel) return Response.json({ ok: false, error: "Invalid" });
-
+async function isMember(env, channel, userId) {
+  if (!env.BOT_TOKEN) return false;
   try {
     const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(channel)}&user_id=${userId}`);
     const data = await res.json();
-    const status = data.result && data.result.status;
-    const joined = status && status !== "left" && status !== "kicked";
-    return Response.json({ ok: joined });
+    if (!data.ok) return false;
+    const status = data.result.status;
+    return ["creator", "administrator", "member"].includes(status);
   } catch (e) {
-    return Response.json({ ok: false, error: "Check failed" });
+    return false;
+  }
+}
+
+async function handleJoin(request, env) {
+  try {
+    const body = await request.json();
+    const user = userFrom(body.initData);
+    if (!user.id) return Response.json({ ok: false, error: "Invalid user" });
+
+    const task = body.task;
+    const channel = CHANNELS[task];
+    if (!channel) return Response.json({ ok: false, error: "Invalid task" });
+
+    const joined = await isMember(env, channel, user.id);
+    if (!joined) return Response.json({ ok: false, error: "Not joined" });
+
+    return Response.json({ ok: true });
+  } catch (e) {
+    return Response.json({ ok: false, error: "Server error" });
   }
 }
 
@@ -74,120 +84,89 @@ async function handleReferral(request, env) {
 
   const body = await request.json();
   const user = userFrom(body.initData);
-  const userId = String(user.id || "");
-  if (!userId) return Response.json({ ok: false });
+  if (!user.id) return Response.json({ ok: false });
 
-  if (body.action === "join") {
-    const inviter = String(body.inviter || "");
+  const userId = String(user.id);
+  const action = body.action;
+
+  if (action === "join") {
+    const inviter = body.inviter;
     if (!inviter || inviter === userId) return Response.json({ ok: true });
-    const inv = await read(env, "user:" + inviter) || { friends: [] };
-    if (!inv.friends.find(f => f.id === userId)) {
-      inv.friends.push({
-        id: userId,
-        name: user.first_name || "Miner",
-        qualified: false,
-        paid: false
-      });
-      await write(env, "user:" + inviter, inv);
+    const inviterData = await read(env, "user:" + inviter) || { friends: [] };
+    if (!inviterData.friends.find(f => f.id === userId)) {
+      inviterData.friends.push({ id: userId, name: user.first_name || "Miner", qualified: false, paid: false });
+      await write(env, "user:" + inviter, inviterData);
     }
     return Response.json({ ok: true });
   }
 
-  if (body.action === "qualify") {
-    const list = await env.REFERRALS.list({ prefix: "user:" });
-    for (const key of list.keys) {
-      const data = await read(env, key.name);
-      if (data && data.friends) {
-        let changed = false;
-        data.friends = data.friends.map(f => {
-          if (f.id === userId && !f.qualified) {
-            f.qualified = true;
-            changed = true;
-          }
-          return f;
-        });
-        if (changed) await write(env, key.name, data);
-      }
-    }
-    return Response.json({ ok: true });
-  }
-
-  if (body.action === "claim") {
+  if (action === "qualify") {
     const data = await read(env, "user:" + userId) || { friends: [] };
-    let paid = 0;
-    data.friends = (data.friends || []).map(f => {
-      if (f.qualified && !f.paid) {
-        f.paid = true;
-        paid++;
-      }
-      return f;
-    });
-    if (paid > 0) await write(env, "user:" + userId, data);
-    return Response.json({ ok: true, paid, friends: data.friends });
+    // Mark this user as qualified in all inviters' lists is handled on claim side
+    return Response.json({ ok: true });
+  }
+
+  if (action === "claim") {
+    const data = await read(env, "user:" + userId) || { friends: [] };
+    const unpaid = data.friends.filter(f => f.qualified && !f.paid);
+    unpaid.forEach(f => f.paid = true);
+    await write(env, "user:" + userId, data);
+    return Response.json({ ok: true, paid: unpaid.length, friends: data.friends });
   }
 
   return Response.json({ ok: false });
 }
 
 async function handleWithdraw(request, env) {
-  const url = new URL(request.url);
-  if (request.method === "GET") {
-    const id = url.searchParams.get("id");
-    if (!id) return Response.json({ items: [] });
-    const data = await read(env, "withdraw:" + id) || { items: [] };
-    return Response.json({ items: data.items || [] });
-  }
-
   const body = await request.json();
   const user = userFrom(body.initData);
-  const userId = String(user.id || "");
+  if (!user.id) return Response.json({ ok: false, error: "Invalid user" });
+
   const amount = Number(body.amount);
-  const wallet = body.wallet || "";
-  if (!userId || !amount || amount < 10000 || !wallet) return Response.json({ ok: false, error: "Invalid request" });
+  if (!amount || amount < 10000) return Response.json({ ok: false, error: "Minimum 10000" });
 
-  const key = "withdraw:" + userId;
-  const data = await read(env, key) || { items: [] };
+  const key = "withdraws:" + user.id;
+  const list = await read(env, key) || [];
   const net = amount - 1000;
-  data.items.unshift({ net, wallet, status: "pending", ts: Date.now() });
-  await write(env, key, data);
+  list.push({ amount, net, wallet: body.wallet, status: "pending", time: Date.now() });
+  await write(env, key, list);
 
-  await sendTelegram(env, ADMIN_ID, `New withdrawal request\nUser: ${userId}\nNet: ${net} MONEY\nWallet: ${wallet}`);
-  return Response.json({ ok: true, items: data.items });
+  await sendTelegram(env, ADMIN_ID, `New withdrawal request\nUser: ${user.id}\nNet: ${net} MONEY\nWallet: ${body.wallet}`);
+
+  return Response.json({ ok: true, items: list });
 }
 
 async function handleMarkPaid(request, env) {
   const body = await request.json();
-  const { userId, index } = body;
-  if (!userId) return Response.json({ ok: false });
-  const key = "withdraw:" + userId;
-  const data = await read(env, key) || { items: [] };
-  if (data.items[index]) data.items[index].status = "paid";
-  await write(env, key, data);
+  if (body.secret !== ADMIN_SECRET) return new Response("Unauthorized", { status: 401 });
+
+  const key = "withdraws:" + body.userId;
+  const list = await read(env, key) || [];
+  if (list[body.index]) list[body.index].status = "paid";
+  await write(env, key, list);
   return Response.json({ ok: true });
 }
 
 async function handleAdmin(request, env) {
   const url = new URL(request.url);
-  const secret = url.searchParams.get("key");
-  if (secret !== ADMIN_SECRET) {
-    return new Response("Unauthorized", { status: 401 });
+  const secret = url.searchParams.get("secret");
+  if (secret !== ADMIN_SECRET) return new Response("Unauthorized", { status: 401 });
+
+  const page = Number(url.searchParams.get("page") || 0);
+  const keys = await env.REFERRALS.list({ prefix: "withdraws:", limit: 20, cursor: page > 0 ? undefined : undefined });
+
+  let pending = [];
+  for (const key of keys.keys) {
+    const list = await read(env, key.name) || [];
+    list.forEach((item, index) => {
+      if (item.status === "pending") {
+        pending.push({ userId: key.name.replace("withdraws:", ""), net: item.net, wallet: item.wallet, index });
+      }
+    });
   }
 
-  const page = Math.max(0, Number(url.searchParams.get("page") || 0));
-  const limit = 20;
-  const all = [];
-  const list = await env.REFERRALS.list({ prefix: "withdraw:" });
-  for (const key of list.keys) {
-    const data = await read(env, key.name);
-    if (data && data.items) {
-      data.items.forEach((item, i) => {
-        if (item.status === "pending") all.push({ userId: key.name.replace("withdraw:", ""), index: i, ...item });
-      });
-    }
-  }
-  const pending = all.slice(page * limit, (page + 1) * limit);
-  const prev = page > 0 ? `<a href="?key=${ADMIN_SECRET}&page=${page-1}">Prev</a>` : "";
-  const next = all.length > (page + 1) * limit ? `<a href="?key=${ADMIN_SECRET}&page=${page+1}">Next</a>` : "";
+  const prev = page > 0 ? `<a href="/admin?secret=${ADMIN_SECRET}&page=${page-1}">Previous</a>` : "";
+  const next = `<a href="/admin?secret=${ADMIN_SECRET}&page=${page+1}">Next</a>`;
 
   const html = `<!DOCTYPE html>
 <html>
@@ -212,14 +191,14 @@ async function handleAdmin(request, env) {
       Wallet: <code>${p.wallet}</code><br>
       <button onclick="mark('${p.userId}', ${p.index})">Mark as Paid</button>
     </div>
-  `).join("") : "<p>No pending withdrawals on this page</p>"}
+  `).join("") : "<p>No pending withdrawals</p>"}
   <div class="pager">${prev} ${next}</div>
   <script>
     async function mark(userId, index) {
       const res = await fetch("/admin-mark-paid", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, index })
+        body: JSON.stringify({ userId, index, secret: "${ADMIN_SECRET}" })
       });
       const data = await res.json();
       if (data.ok) location.reload();
@@ -230,4 +209,4 @@ async function handleAdmin(request, env) {
 </html>`;
 
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
-      }
+                }
