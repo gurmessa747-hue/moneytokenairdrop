@@ -14,6 +14,8 @@ export default {
     if (url.pathname === "/check-join") return handleJoin(request, env);
     if (url.pathname === "/admin-mark-paid") return handleMarkPaid(request, env);
     if (url.pathname === "/admin") return handleAdmin(request, env);
+    if (url.pathname === "/save-balance") return handleSaveBalance(request, env);
+    if (url.pathname === "/leaderboard") return handleLeaderboard(request, env);
     return env.ASSETS.fetch(request);
   }
 };
@@ -73,6 +75,36 @@ async function handleJoin(request, env) {
   }
 }
 
+async function handleSaveBalance(request, env) {
+  try {
+    const body = await request.json();
+    const user = userFrom(body.initData);
+    if (!user.id) return Response.json({ ok: false });
+
+    const balance = Number(body.balance) || 0;
+    const name = user.first_name || "Miner";
+    await write(env, "balance:" + user.id, { id: String(user.id), name, balance, updated: Date.now() });
+    return Response.json({ ok: true });
+  } catch (e) {
+    return Response.json({ ok: false });
+  }
+}
+
+async function handleLeaderboard(request, env) {
+  try {
+    const list = await env.REFERRALS.list({ prefix: "balance:", limit: 100 });
+    const users = [];
+    for (const key of list.keys) {
+      const data = await read(env, key.name);
+      if (data && data.balance > 0) users.push(data);
+    }
+    users.sort((a, b) => b.balance - a.balance);
+    return Response.json({ ok: true, users: users.slice(0, 50) });
+  } catch (e) {
+    return Response.json({ ok: false, users: [] });
+  }
+}
+
 async function handleReferral(request, env) {
   const url = new URL(request.url);
   if (request.method === "GET") {
@@ -101,8 +133,6 @@ async function handleReferral(request, env) {
   }
 
   if (action === "qualify") {
-    const data = await read(env, "user:" + userId) || { friends: [] };
-    // Mark this user as qualified in all inviters' lists is handled on claim side
     return Response.json({ ok: true });
   }
 
@@ -123,15 +153,15 @@ async function handleWithdraw(request, env) {
   if (!user.id) return Response.json({ ok: false, error: "Invalid user" });
 
   const amount = Number(body.amount);
-  if (!amount || amount < 10000) return Response.json({ ok: false, error: "Minimum 10000" });
+  if (!amount || amount < 0.1) return Response.json({ ok: false, error: "Minimum 0.1" });
 
   const key = "withdraws:" + user.id;
   const list = await read(env, key) || [];
-  const net = amount - 1000;
-  list.push({ amount, net, wallet: body.wallet, status: "pending", time: Date.now() });
+  const net = amount;
+  list.push({ amount, net, wallet: body.wallet, status: "pending", time: Date.now(), type: body.type || "GRAM" });
   await write(env, key, list);
 
-  await sendTelegram(env, ADMIN_ID, `New withdrawal request\nUser: ${user.id}\nNet: ${net} MONEY\nWallet: ${body.wallet}`);
+  await sendTelegram(env, ADMIN_ID, `New withdrawal request\nUser: ${user.id}\nNet: ${net} ${body.type || "GRAM"}\nWallet: ${body.wallet}`);
 
   return Response.json({ ok: true, items: list });
 }
@@ -153,14 +183,14 @@ async function handleAdmin(request, env) {
   if (secret !== ADMIN_SECRET) return new Response("Unauthorized", { status: 401 });
 
   const page = Number(url.searchParams.get("page") || 0);
-  const keys = await env.REFERRALS.list({ prefix: "withdraws:", limit: 20, cursor: page > 0 ? undefined : undefined });
+  const keys = await env.REFERRALS.list({ prefix: "withdraws:", limit: 20 });
 
   let pending = [];
   for (const key of keys.keys) {
     const list = await read(env, key.name) || [];
     list.forEach((item, index) => {
       if (item.status === "pending") {
-        pending.push({ userId: key.name.replace("withdraws:", ""), net: item.net, wallet: item.wallet, index });
+        pending.push({ userId: key.name.replace("withdraws:", ""), net: item.net, wallet: item.wallet, index, type: item.type || "GRAM" });
       }
     });
   }
@@ -187,7 +217,7 @@ async function handleAdmin(request, env) {
   ${pending.length ? pending.map(p => `
     <div class="card">
       User ID: <b>${p.userId}</b><br>
-      Net: ${p.net} MONEY<br>
+      Net: ${p.net} ${p.type}<br>
       Wallet: <code>${p.wallet}</code><br>
       <button onclick="mark('${p.userId}', ${p.index})">Mark as Paid</button>
     </div>
@@ -209,4 +239,4 @@ async function handleAdmin(request, env) {
 </html>`;
 
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
-                }
+}
