@@ -133,6 +133,29 @@ async function handleReferral(request, env) {
   }
 
   if (action === "qualify") {
+    // Check both channels
+    const joinedCommunity = await isMember(env, CHANNELS.community, userId);
+    const joinedCollection = await isMember(env, CHANNELS.collection, userId);
+
+    if (!joinedCommunity || !joinedCollection) {
+      return Response.json({ ok: false, error: "Must join both channels" });
+    }
+
+    // Mark as qualified for all inviters
+    const keys = await env.REFERRALS.list({ prefix: "user:" });
+    for (const key of keys.keys) {
+      const data = await read(env, key.name);
+      if (!data || !data.friends) continue;
+      let changed = false;
+      data.friends.forEach(f => {
+        if (f.id === userId && !f.qualified) {
+          f.qualified = true;
+          changed = true;
+        }
+      });
+      if (changed) await write(env, key.name, data);
+    }
+
     return Response.json({ ok: true });
   }
 
@@ -239,4 +262,4 @@ async function handleAdmin(request, env) {
 </html>`;
 
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
-}
+                      }
