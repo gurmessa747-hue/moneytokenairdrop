@@ -220,10 +220,10 @@ async function handleSaveBalance(request, env) {
     const balance = Number(body.balance) || 0;
     if (balance < 0) return Response.json({ ok: false });
 
-    const name = user.first_name || "Miner";
     await write(env, "balance:" + user.id, {
       id: String(user.id),
-      name,
+      name: user.first_name || "Miner",
+      photo: user.photo_url || "",
       balance,
       updated: Date.now()
     });
