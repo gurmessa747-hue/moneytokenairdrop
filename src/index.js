@@ -1,6 +1,6 @@
 const CHANNELS = {
   community: "@Moneyairdropcommunity",
-  collection: "@Moneycollections"
+  collection: "@Grampayoutt"
 };
 
 const ADMIN_ID = "761418905";
@@ -43,172 +43,164 @@ async function sendTelegram(env, chatId, text) {
   } catch (e) {}
 }
 
-async function isMember(env, channel, userId) {
-  if (!env.BOT_TOKEN) return false;
+async function handleJoin(request, env) {
   try {
-    const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${channel}&user_id=${userId}`);
+    const body = await request.json();
+    const user = userFrom(body.initData);
+    if (!user.id) return Response.json({ ok: false });
+
+    const channel = CHANNELS[body.task];
+    if (!channel) return Response.json({ ok: false });
+
+    const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${channel}&user_id=${user.id}`);
     const data = await res.json();
-    return data.ok && ["member", "administrator", "creator"].includes(data.result.status);
-  } catch (e) { return false; }
+    const status = data.result?.status;
+    const isMember = ["member", "administrator", "creator"].includes(status);
+
+    return Response.json({ ok: isMember });
+  } catch (e) {
+    return Response.json({ ok: false });
+  }
 }
 
 async function handleReferral(request, env) {
-  const url = new URL(request.url);
-  if (request.method === "GET") {
-    const id = url.searchParams.get("id");
-    const data = await read(env, "user:" + id) || { friends: [] };
-    return Response.json({ friends: data.friends || [] });
-  }
-
-  const body = await request.json();
-  const user = userFrom(body.initData);
-  if (!user.id) return Response.json({ ok: false });
-
-  const userId = String(user.id);
-  const action = body.action;
-
-  if (action === "join") {
-    const inviter = body.inviter;
-    if (!inviter || inviter === userId) return Response.json({ ok: true });
-    const inviterData = await read(env, "user:" + inviter) || { friends: [] };
-    if (!inviterData.friends.find(f => f.id === userId)) {
-      inviterData.friends.push({ id: userId, name: user.first_name || "Miner", qualified: false, paid: false });
-      await write(env, "user:" + inviter, inviterData);
+  try {
+    if (request.method === "GET") {
+      const url = new URL(request.url);
+      const id = url.searchParams.get("id");
+      if (!id) return Response.json({ ok: false });
+      const data = await read(env, `ref:${id}`) || { friends: [] };
+      return Response.json({ ok: true, friends: data.friends || [] });
     }
-    return Response.json({ ok: true });
-  }
 
-  if (action === "qualify") {
-    const joinedCommunity = await isMember(env, CHANNELS.community, userId);
-    const joinedCollection = await isMember(env, CHANNELS.collection, userId);
-    if (!joinedCommunity || !joinedCollection) return Response.json({ ok: false, error: "Join both channels first" });
+    const body = await request.json();
+    const user = userFrom(body.initData);
+    if (!user.id) return Response.json({ ok: false });
 
-    const all = await env.REFERRALS.list({ prefix: "user:" });
-    for (const key of all.keys) {
-      const data = await read(env, key.name);
-      if (!data || !data.friends) continue;
-      const friend = data.friends.find(f => f.id === userId);
-      if (friend && !friend.qualified) {
-        friend.qualified = true;
-        await write(env, key.name, data);
+    if (body.action === "join") {
+      const inviter = body.inviter;
+      if (!inviter || inviter === String(user.id)) return Response.json({ ok: false });
+      const key = `ref:${inviter}`;
+      const data = await read(env, key) || { friends: [] };
+      if (!data.friends.find(f => f.id === String(user.id))) {
+        data.friends.push({
+          id: String(user.id),
+          name: user.first_name || "Miner",
+          photo: user.photo_url || "",
+          qualified: false,
+          paid: false
+        });
+        await write(env, key, data);
       }
+      return Response.json({ ok: true });
     }
-    return Response.json({ ok: true });
-  }
 
-  if (action === "claim") {
-    const data = await read(env, "user:" + userId) || { friends: [] };
-    const unpaid = data.friends.filter(f => f.qualified && !f.paid);
-    unpaid.forEach(f => f.paid = true);
-    await write(env, "user:" + userId, data);
-    return Response.json({ ok: true, paid: unpaid.length, friends: data.friends });
-  }
+    if (body.action === "qualify") {
+      const key = `ref:${user.id}`;
+      const data = await read(env, key) || { friends: [] };
+      let changed = false;
+      for (const f of data.friends) {
+        if (!f.qualified) {
+          f.qualified = true;
+          changed = true;
+        }
+      }
+      if (changed) await write(env, key, data);
+      return Response.json({ ok: true });
+    }
 
-  return Response.json({ ok: false });
+    if (body.action === "claim") {
+      const key = `ref:${user.id}`;
+      const data = await read(env, key) || { friends: [] };
+      const toPay = data.friends.filter(f => f.qualified && !f.paid);
+      for (const f of toPay) f.paid = true;
+      if (toPay.length) await write(env, key, data);
+      return Response.json({ ok: true, paid: toPay.length, friends: data.friends });
+    }
+
+    return Response.json({ ok: false });
+  } catch (e) {
+    return Response.json({ ok: false });
+  }
 }
 
 async function handleWithdraw(request, env) {
-  const body = await request.json();
-  const user = userFrom(body.initData);
-  if (!user.id) return Response.json({ ok: false });
+  try {
+    const body = await request.json();
+    const user = userFrom(body.initData);
+    if (!user.id) return Response.json({ ok: false, error: "Invalid user" });
 
-  const amount = Number(body.amount);
-  if (!amount || amount < 0.1) return Response.json({ ok: false, error: "Minimum 0.1 GRAM" });
+    const amount = Number(body.amount);
+    if (!amount || amount < 0.1) return Response.json({ ok: false, error: "Minimum 0.1 GRAM" });
 
-  const items = await read(env, "withdraws:" + user.id) || [];
-  items.push({
-    userId: String(user.id),
-    net: amount,
-    wallet: body.wallet || "",
-    status: "pending",
-    time: Date.now()
-  });
-  await write(env, "withdraws:" + user.id, items);
-  return Response.json({ ok: true, items });
-}
+    const key = `withdraw:${user.id}`;
+    const items = await read(env, key) || [];
+    items.push({
+      net: amount,
+      status: "pending",
+      wallet: body.wallet || "",
+      time: Date.now()
+    });
+    await write(env, key, items);
 
-async function handleJoin(request, env) {
-  const body = await request.json();
-  const user = userFrom(body.initData);
-  if (!user.id) return Response.json({ ok: false });
+    await sendTelegram(env, ADMIN_ID, `New GRAM withdrawal request\nUser: ${user.first_name} (${user.id})\nAmount: ${amount} GRAM\nWallet: ${body.wallet || "none"}`);
 
-  const task = body.task;
-  const channel = task === "community" ? CHANNELS.community : CHANNELS.collection;
-  const joined = await isMember(env, channel, user.id);
-  return Response.json({ ok: joined });
+    return Response.json({ ok: true, items });
+  } catch (e) {
+    return Response.json({ ok: false });
+  }
 }
 
 async function handleMarkPaid(request, env) {
-  const body = await request.json();
-  const userId = body.userId;
-  const index = body.index;
-  const items = await read(env, "withdraws:" + userId) || [];
-  if (items[index]) {
-    items[index].status = "paid";
-    await write(env, "withdraws:" + userId, items);
+  try {
+    const body = await request.json();
+    if (String(body.adminId) !== ADMIN_ID) return Response.json({ ok: false });
+
+    const key = `withdraw:${body.userId}`;
+    const items = await read(env, key) || [];
+    const item = items.find(i => i.time === body.time);
+    if (item) item.status = "paid";
+    await write(env, key, items);
+    return Response.json({ ok: true });
+  } catch (e) {
+    return Response.json({ ok: false });
   }
-  return Response.json({ ok: true });
 }
 
 async function handleAdmin(request, env) {
-  const url = new URL(request.url);
-  const page = Number(url.searchParams.get("page") || 0);
-  const all = await env.REFERRALS.list({ prefix: "withdraws:" });
-  const pending = [];
+  try {
+    const url = new URL(request.url);
+    if (url.searchParams.get("id") !== ADMIN_ID) return new Response("Unauthorized", { status: 403 });
 
-  for (const key of all.keys) {
-    const items = await read(env, key.name) || [];
-    items.forEach((item, index) => {
-      if (item.status === "pending") pending.push({ ...item, index, userId: key.name.replace("withdraws:", "") });
-    });
-  }
+    const list = await env.REFERRALS.list({ prefix: "withdraw:" });
+    let html = `<h1>GRAM Withdrawals</h1><table border="1" cellpadding="8"><tr><th>User</th><th>Amount</th><th>Status</th><th>Time</th><th>Action</th></tr>`;
 
-  const start = page * 10;
-  const slice = pending.slice(start, start + 10);
-  const prev = page > 0 ? `<a href="?page=${page-1}">Previous</a>` : "";
-  const next = start + 10 < pending.length ? `<a href="?page=${page+1}">Next</a>` : "";
-
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <title>MONEY Admin</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    body { font-family: system-ui; background:#0a0f0c; color:#eee; padding:16px; }
-    .card { background:#151c18; border:1px solid #2a4a32; border-radius:12px; padding:14px; margin-bottom:12px; }
-    button { background:#2fce4a; color:#06210c; border:0; padding:10px 16px; border-radius:8px; font-weight:700; }
-    .pager { margin: 20px 0; font-size: 18px; }
-  </style>
-</head>
-<body>
-  <h1>Pending Withdrawals</h1>
-  <div class="pager">${prev}${next}</div>
-  ${slice.length ? slice.map(p => `
-    <div class="card">
-      User ID: <b>${p.userId}</b><br>
-      Net: ${p.net} GRAM<br>
-      Wallet: <code>${p.wallet}</code><br>
-      <button onclick="mark('${p.userId}', ${p.index})">Mark as Paid</button>
-    </div>
-  `).join("") : "<p>No pending withdrawals on this page</p>"}
-  <div class="pager">${prev}${next}</div>
-  <script>
-    async function mark(userId, index) {
-      const res = await fetch("/admin-mark-paid", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, index })
-      });
-      const data = await res.json();
-      if (data.ok) location.reload();
-      else alert(data.error || "Failed");
+    for (const key of list.keys) {
+      const items = await read(env, key.name) || [];
+      const userId = key.name.replace("withdraw:", "");
+      for (const item of items) {
+        html += `<tr>
+          <td>${userId}</td>
+          <td>${item.net}</td>
+          <td>${item.status}</td>
+          <td>${new Date(item.time).toLocaleString()}</td>
+          <td>${item.status === "pending" ? `<button onclick="mark('${userId}',${item.time})">Mark Paid</button>` : "—"}</td>
+        </tr>`;
+      }
     }
-  </script>
-</body>
-</html>`;
-
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    html += `</table><script>
+      function mark(userId, time) {
+        fetch("/admin-mark-paid", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({adminId:"${ADMIN_ID}", userId, time})
+        }).then(() => location.reload());
+      }
+    </script>`;
+    return new Response(html, { headers: { "Content-Type": "text/html" } });
+  } catch (e) {
+    return new Response("Error", { status: 500 });
+  }
 }
 
 async function handleSaveBalance(request, env) {
@@ -217,17 +209,14 @@ async function handleSaveBalance(request, env) {
     const user = userFrom(body.initData);
     if (!user.id) return Response.json({ ok: false });
 
-    const balance = Number(body.balance) || 0;
-    if (balance < 0) return Response.json({ ok: false });
-
-    await write(env, "balance:" + user.id, {
+    const key = `balance:${user.id}`;
+    const data = {
       id: String(user.id),
       name: user.first_name || "Miner",
       photo: user.photo_url || "",
-      balance,
-      updated: Date.now()
-    });
-
+      balance: Number(body.balance) || 0
+    };
+    await write(env, key, data);
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json({ ok: false });
@@ -288,4 +277,4 @@ async function handleMyRank(request, env) {
   } catch (e) {
     return Response.json({ ok: false });
   }
-}
+      }
