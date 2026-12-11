@@ -166,7 +166,7 @@ async function handleWithdraw(request, env) {
     if (!user.id) return Response.json({ ok: false, error: "Invalid user" });
 
     const amount = Number(body.amount);
-    if (!amount || amount < 0.1) return Response.json({ ok: false, error: "Minimum 0.1 GRAM" });
+    if (!amount || amount < 0.03) return Response.json({ ok: false, error: "Minimum 0.03 GRAM" });
 
     const key = `withdraw:${user.id}`;
     const items = await read(env, key) || [];
@@ -312,4 +312,4 @@ async function handleMyRank(request, env) {
   } catch (e) {
     return Response.json({ ok: false });
   }
-        }
+}
