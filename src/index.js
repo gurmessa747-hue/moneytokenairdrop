@@ -80,6 +80,11 @@ async function handleReferral(request, env) {
     if (body.action === "join") {
       const inviter = body.inviter;
       if (!inviter || inviter === String(user.id)) return Response.json({ ok: false });
+
+      // Save reverse mapping so we know who invited this user
+      await write(env, `invitedBy:${user.id}`, { inviter });
+
+      // Add to inviter's friends list
       const key = `ref:${inviter}`;
       const data = await read(env, key) || { friends: [] };
       if (!data.friends.find(f => f.id === String(user.id))) {
@@ -88,7 +93,10 @@ async function handleReferral(request, env) {
           name: user.first_name || "Miner",
           photo: user.photo_url || "",
           qualified: false,
-          paid: false
+          paid: false,
+          walletConnected: false,
+          joinedCommunity: false,
+          joinedCollection: false
         });
         await write(env, key, data);
       }
@@ -96,16 +104,43 @@ async function handleReferral(request, env) {
     }
 
     if (body.action === "qualify") {
-      const key = `ref:${user.id}`;
+      // Find who invited this user
+      const invitedBy = await read(env, `invitedBy:${user.id}`);
+      if (!invitedBy || !invitedBy.inviter) return Response.json({ ok: true });
+
+      const inviterId = invitedBy.inviter;
+      const key = `ref:${inviterId}`;
       const data = await read(env, key) || { friends: [] };
-      let changed = false;
-      for (const f of data.friends) {
-        if (!f.qualified) {
-          f.qualified = true;
-          changed = true;
-        }
+
+      const friend = data.friends.find(f => f.id === String(user.id));
+      if (!friend || friend.qualified) return Response.json({ ok: true });
+
+      // Check both channels
+      let joinedCommunity = false;
+      let joinedCollection = false;
+
+      try {
+        const res1 = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${CHANNELS.community}&user_id=${user.id}`);
+        const d1 = await res1.json();
+        joinedCommunity = ["member", "administrator", "creator"].includes(d1.result?.status);
+      } catch (e) {}
+
+      try {
+        const res2 = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${CHANNELS.collection}&user_id=${user.id}`);
+        const d2 = await res2.json();
+        joinedCollection = ["member", "administrator", "creator"].includes(d2.result?.status);
+      } catch (e) {}
+
+      friend.walletConnected = true;
+      friend.joinedCommunity = joinedCommunity;
+      friend.joinedCollection = joinedCollection;
+
+      // Only qualify if wallet connected AND both channels joined
+      if (friend.walletConnected && friend.joinedCommunity && friend.joinedCollection) {
+        friend.qualified = true;
       }
-      if (changed) await write(env, key, data);
+
+      await write(env, key, data);
       return Response.json({ ok: true });
     }
 
@@ -277,4 +312,4 @@ async function handleMyRank(request, env) {
   } catch (e) {
     return Response.json({ ok: false });
   }
-      }
+        }
