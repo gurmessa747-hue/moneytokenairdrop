@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>MONEY</title>
+
+  <!-- Telegram / Open Graph Preview -->
+  <meta property="og:title" content="MONEY" />
+  <meta property="og:description" content="Mine MONEY Token directly in Telegram. Earn rewards, complete tasks, invite friends and stake to earn more." />
+  <meta property="og:image" content="https://i.imgur.com/jmSHQmt.jpg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://moneytokenairdrop.gurmessa747.workers.dev" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MONEY" />
+  <meta name="twitter:description" content="Mine MONEY Token directly in Telegram." />
+  <meta name="twitter:image" content="https://i.imgur.com/jmSHQmt.jpg" />
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstile" async defer></script>
+  <script src='//libtl.com/sdk.js' data-zone='12467153' data-sdk='show_12467153'></script>
+  <style>
+    :root { --bg:#ffffff; --card:#f5f5f5; --line:#e0e0e0; --text:#111111; --muted:#666666; --blue:#2f80ed; --blue-dark:#1a3a6e; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,sans-serif; color:var(--text); background:#f8f9fb; background-attachment:fixed; }
+    body:before {
+      content:""; position:fixed; inset:0; pointer-events:none; opacity:0.65;
+      background:radial-gradient(ellipse 120% 80% at 0% 0%, rgba(230,235,240,.8) 0%, transparent 50%),
+                 radial-gradient(ellipse 100% 70% at 100% 100%, rgba(220,225,230,.7) 0%, transparent 55%),
+                 radial-gradient(ellipse 80% 60% at 50% 50%, rgba(245,247,250,.5) 0%, transparent 60%),
+                 linear-gradient(135deg, transparent 40%, rgba(200,205,210,.15) 40%, rgba(200,205,210,.15) 42%, transparent 42%),
+                 linear-gradient(45deg, transparent 60%, rgba(210,215,220,.12) 60%, rgba(210,215,220,.12) 62%, transparent 62%);
+    }
+    @keyframes rise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    @keyframes glowtext { 0%,100% { text-shadow:0 0 12px rgba(0,0,0,.3); } 50% { text-shadow:0 0 28px rgba(0,0,0,.6); } }
+    #gate { position:fixed; inset:0; z-index:80; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:28px; text-align:center; background:#f8f9fb; color:#111; }
+    #gate.hide { display:none; }
+    .gate-logo, .mark { width:160px; height:160px; background:url('https://i.imgur.com/jmSHQmt.jpg') center/contain no-repeat; border-radius:20px; position:relative; z-index:1; }
+    .mark { width:180px; height:180px; }
+    #gate h1 { margin:8px 0 0; color:#111; font-size:36px; position:relative; z-index:1; }
+    #gate-status, .gate-note { color:#333; max-width:320px; line-height:1.4; margin:0; position:relative; z-index:1; }
+    #turnstile-box { min-height:74px; display:flex; justify-content:center; position:relative; z-index:1; }
+    .app { position:relative; max-width:430px; margin:0 auto; min-height:100vh; padding:14px 14px 108px; }
+    .page { display:none; } .page.on { display:block; animation:rise .35s ease; }
+    h1 { font-size:28px; margin:4px 0; }
+    .label { color:#555; font-size:12px; font-weight:600; letter-spacing:1.2px; text-transform:uppercase; }
+    .note, .addr { color:var(--muted); }
+    .green { color:#111; font-weight:700; }
+    button.btn, button.claim, button.action, button.pill { border:0; background:#000; color:#fff; font-weight:800; border-radius:12px; }
+    button.btn, button.action { width:100%; padding:14px; font-size:16px; }
+    button.claim { width:100%; margin-top:8px; padding:14px 16px; font-size:18px; border-radius:14px; background:#000; color:#fff; }
+    button.pill { width:auto; border-radius:999px; padding:10px 16px; }
+    button.go { width:100%; padding:14px; font-size:15px; font-weight:800; border-radius:12px; margin-top:10px; background:#000; color:#fff; }
+    button.go.done, button.pill:disabled { background:#ccc; color:#666; }
+    button.wallet { background:var(--blue); color:#fff; }
+    button.wallet.connected { background:#1d4ed8; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
+    .balance-card { background:linear-gradient(135deg,#5ba3ff 0%,#3d8bff 100%); border-radius:16px; padding:20px 18px 18px; color:#fff; margin-bottom:16px; box-shadow:0 6px 16px rgba(61,139,255,.25); max-width:340px; margin-left:auto; margin-right:auto; }
+    .card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .card-symbol { font-size:22px; font-weight:700; }
+    .card-chip { 
+      width:36px; height:26px; 
+      background: linear-gradient(135deg, #f8e9a0 0%, #e8c547 30%, #d4af37 60%, #c9a227 100%);
+      border-radius:5px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25), inset 0 1px 2px rgba(255,255,255,0.6);
+      position: relative;
+      overflow: hidden;
+    }
+    .card-chip:before {
+      content: "";
+      position: absolute;
+      top: 4px; left: 4px; right: 4px; bottom: 4px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.4), transparent 50%);
+      border-radius: 3px;
+    }
+    .card-chip:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 3px,
+        rgba(0,0,0,0.15) 3px,
+        rgba(0,0,0,0.15) 4px
+      );
+    }
+    .balance-card .amount { font-size:34px; font-weight:800; margin:4px 0; display:flex; align-items:center; justify-content:center; gap:10px; }
+    .balance-card .sub { font-size:13px; color:#111; font-weight:700; text-align:center; margin-top:4px; }
+    .card-bottom { display:flex; justify-content:space-between; align-items:flex-end; margin-top:16px; font-size:12px; }
+    .card-user { font-weight:700; letter-spacing:0.5px; }
+    .balance-row { display:flex; justify-content:space-around; margin-top:12px; }
+    .bal-item { text-align:center; }
+    .bal-item .num { font-size:22px; font-weight:800; color:#fff; }
+    .bal-item .label { font-size:11px; color:#111; font-weight:700; margin-top:2px; }
+    .money-icon { width:36px; height:36px; background:url('https://i.imgur.com/jmSHQmt.jpg') center/cover no-repeat; border-radius:50%; }
+    .row { display:flex; gap:10px; align-items:center; justify-content:space-between; }
+    .avatar { width:42px; height:42px; border-radius:12px; background:#000; color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:20px; }
+    .claim-num { font-size:34px; font-weight:800; color:#111; text-align:center; animation:glowtext 1.8s ease-in-out infinite; }
+    .stage { height:230px; display:flex; align-items:center; justify-content:center; }
+    input { width:100%; margin-top:8px; padding:12px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--text); }
+    .nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:#fff; border-top:1px solid #e0e0e0; padding:6px 0 8px; justify-content:space-around; }
+    .nav button { flex:1; background:transparent; border:0; color:#000; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:3px; font-size:9px; font-weight:700; height:58px; }
+    .nav .ico { width:38px; height:38px; min-height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .nav .ico svg { width:24px; height:24px; }
+    .nav button.on .ico { background:rgba(0,0,0,.1); }
+    .friends-header { text-align:center; margin-bottom:20px; }
+    .invite-card { background:linear-gradient(135deg,#fff,#f8f9fa); border:1px solid #e0e0e0; border-radius:20px; padding:16px; margin-bottom:14px; }
+    .stat-card { background:#fff; border-radius:16px; padding:16px; margin-bottom:12px; display:flex; align-items:center; gap:12px; }
+    .profile-header { 
+      display:flex; 
+      align-items:center; 
+      gap:16px; 
+      background:#fff; 
+      border:1px solid #e5e7eb; 
+      border-radius:20px; 
+      padding:16px; 
+      margin-bottom:16px; 
+    }
+    .profile-avatar { 
+      width:72px; 
+      height:72px; 
+      border-radius:50%; 
+      background:#000; 
+      color:#fff; 
+      font-size:32px; 
+      display:flex; 
+      align-items:center; 
+      justify-content:center; 
+      font-weight:800; 
+      flex-shrink:0; 
+      background-size:cover; 
+      background-position:center; 
+    }
+    .profile-info { flex:1; }
+    .profile-info h1 { margin:0 0 4px; font-size:22px; }
+    .profile-info .note { margin:2px 0; font-size:13px; }
+    .balance-box { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:14px 16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+    .balance-box b { font-size:18px; }
+    .lang-btn { width:100%; margin-bottom:12px; background:#111; }
+    .lang-modal { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100; display:none; align-items:flex-end; justify-content:center; }
+    .lang-modal.show { display:flex; }
+    .lang-sheet { background:#fff; width:100%; max-width:430px; border-radius:20px 20px 0 0; padding:20px 16px 30px; max-height:70vh; overflow-y:auto; }
+    .lang-sheet h3 { margin:0 0 16px; text-align:center; }
+    .lang-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .lang-option { padding:14px; border:1px solid #e5e7eb; border-radius:14px; text-align:center; font-weight:700; cursor:pointer; }
+    .lang-option.active { background:#000; color:#fff; border-color:#000; }
+    .lb-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid #eee; }
+    .lb-rank { width:42px; font-weight:800; text-align:center; font-size:16px; }
+    .lb-name { flex:1; font-weight:700; }
+    .lb-balance { font-weight:800; }
+    .my-rank-card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:16px; margin-bottom:16px; text-align:center; }
+    .my-rank-card b { font-size:22px; }
+    .level-badge { text-align:center; margin:12px 0 8px; }
+    .level-badge span { display:inline-block; background:#000; color:#fff; padding:6px 16px; border-radius:999px; font-weight:800; font-size:13px; letter-spacing:0.5px; }
+    .boost-btn { margin-top:10px; background:#111; font-size:15px; }
+
+    .data-hero { text-align:center; margin-bottom:12px; }
+    .data-hero h1 { font-size:48px; margin:0 0 8px; letter-spacing:-1px; }
+    .data-card { background:#1e2937; color:#fff; border-radius:20px; padding:24px 16px; text-align:center; margin-bottom:20px; }
+    .data-logo { width:80px; height:80px; margin:0 auto 12px; background:url('https://i.imgur.com/jmSHQmt.jpg') center/cover no-repeat; border-radius:50%; }
+    .tokenomics-bar { display:flex; height:28px; border-radius:14px; overflow:hidden; margin:12px 0 16px; }
+    .token-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #334155; }
+    .token-item:last-child { border-bottom:0; }
+    .dot { width:12px; height:12px; border-radius:50%; display:inline-block; margin-right:8px; }
+
+    .friend-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid #eee; }
+    .friend-item:last-child { border-bottom:0; }
+    .friend-avatar { width:40px; height:40px; border-radius:50%; background:#000; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; }
+    .status-qualified { color:#16a34a; font-weight:700; font-size:13px; }
+    .status-pending { color:#f59e0b; font-weight:700; font-size:13px; }
+
+    .ad-progress { height:10px; background:#e5e7eb; border-radius:99px; overflow:hidden; margin:10px 0; }
+    .ad-fill { height:100%; background:linear-gradient(90deg,#000,#333); width:0%; transition:width .3s; }
+    .checkin-days { display:flex; justify-content:space-between; margin:12px 0; gap:4px; }
+    .day-box { flex:1; text-align:center; padding:8px 4px; border-radius:10px; background:#e5e7eb; font-size:12px; font-weight:700; color:#111; }
+    .day-box.active { background:#000; color:#fff; }
+    .day-box.claimed { background:#9ca3af; color:#fff; }
+  </style>
+</head>
+<body>
+  <div id="gate">
+    <div class="gate-logo"></div>
+    <h1>MONEY</h1>
+    <p id="gate-status">Checking your connection is secure...</p>
+    <div id="turnstile-box"></div>
+  </div>
+  <div class="app">
+    <section id="home" class="page on">
+      <div class="balance-card">
+        <div class="card-top">
+          <div class="card-symbol">MONEY</div>
+          <div class="card-chip"></div>
+        </div>
+        <div class="amount" id="held">
+          <span class="money-icon"></span>
+          <span>0.000000</span>
+        </div>
+        <div class="sub">MONEY</div>
+        <div class="balance-row">
+          <div class="bal-item">
+            <div class="num" id="gram-balance">0.00</div>
+            <div class="label">GRAM</div>
+          </div>
+        </div>
+        <div class="card-bottom">
+          <div class="card-user" id="card-user">Miner</div>
+          <div id="card-id">ID —</div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:center; align-items:center; gap:12px; margin:12px 0 8px;">
+        <div class="level-badge" id="level-badge">
+          <span>Level 1</span>
+        </div>
+        <div class="level-badge" id="rank-badge">
+          <span id="mine-rank">#—</span>
+        </div>
+      </div>
+
+      <div class="stage"><div class="mark"></div></div>
+      <div class="claim-num" id="reward">+0.000000</div>
+      <button class="claim" id="claim" data-i18n="claim">Claim</button>
+      <button class="btn boost-btn" id="boost-ad">Watch Ad to Boost Mining (2h · x1.5)</button>
+      <div class="note" id="boost-status" style="text-align:center; margin-top:6px;"></div>
+    </section>
+
+    <section id="tasks" class="page">
+      <div class="label">MONEY</div>
+      <h1 data-i18n="tasks_title">MONEY Tasks</h1>
+      <p class="note" data-i18n="tasks_desc">Complete tasks and watch ads to earn $MONEY</p>
+
+      <div class="card">
+        <div class="row">
+          <div><b data-i18n="daily_checkin">Daily Check-in</b></div>
+          <div class="green" id="checkin-reward">Day 1 · +10 $MONEY</div>
+        </div>
+        <div class="checkin-days" id="checkin-days"></div>
+        <button class="btn" id="checkin-btn" style="margin-top:10px;" data-i18n="check_in">Check In</button>
+        <div class="note" id="checkin-status" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="align-items:flex-start;">
+          <div style="font-size:28px;">📺</div>
+          <div class="grow">
+            <b data-i18n="watch_ads">Watch Ads</b>
+            <div class="green">+5 $MONEY per ad · <span id="ad-count">0/10</span> today</div>
+          </div>
+        </div>
+        <div class="ad-progress"><div class="ad-fill" id="ad-fill"></div></div>
+        <div class="note" id="ad-left">10 left today</div>
+        <button class="btn" id="watch-ad" style="margin-top:10px; background:#000; font-size:16px;">▶ WATCH AD (+5 $MONEY)</button>
+      </div>
+
+      <div class="card">
+        <div class="row"><b data-i18n="money_community">MONEY Community</b><span class="green">+50 $MONEY</span></div>
+        <div class="note" data-i18n="join_step">Step 1: join the channel. Step 2: come back and claim.</div>
+        <button class="go" data-task="community" data-url="https://t.me/Moneyairdropcommunity" data-reward="50" data-i18n="join_channel">1) JOIN CHANNEL</button>
+      </div>
+      <div class="card">
+        <div class="row"><b>MONEY (GRAM Payout)</b><span class="green">+50 $MONEY</span></div>
+        <div class="note" data-i18n="join_step">Step 1: join the channel. Step 2: come back and claim.</div>
+        <button class="go" data-task="collection" data-url="https://t.me/Grampayoutt" data-reward="50">1) JOIN CHANNEL</button>
+      </div>
+    </section>
+
+    <section id="staking" class="page">
+      <div class="label">MONEY</div>
+      <h1 data-i18n="staking">Staking</h1>
+      <p class="note" data-i18n="staking_desc">Stake $MONEY and earn 4% daily</p>
+      <div class="card">
+        <div class="row">
+          <div><b data-i18n="staked">Staked</b><div class="note" id="staked-amount">0.000000 $MONEY</div></div>
+          <div style="text-align:right;"><b data-i18n="pending">Pending</b><div class="note" id="pending-rewards">0.000000 $MONEY</div></div>
+        </div>
+        <div class="note" style="margin-top:8px;">APY: ~1460%</div>
+      </div>
+      <div class="card">
+        <b data-i18n="stake_money">Stake $MONEY</b>
+        <input id="stake-amount" type="number" min="1" placeholder="Amount to stake" />
+        <button class="btn" id="stake-btn" style="margin-top:10px;" data-i18n="stake">Stake</button>
+      </div>
+      <div class="card">
+        <button class="btn" id="claim-stake" style="background:#2f80ed;" data-i18n="claim_rewards">Claim Rewards</button>
+        <button class="btn" id="unstake-btn" style="margin-top:8px; background:#333;" data-i18n="unstake_all">Unstake All</button>
+        <div id="stake-msg" class="note" style="margin-top:10px; min-height:20px;"></div>
+      </div>
+    </section>
+
+    <section id="data" class="page">
+      <div class="data-hero">
+        <h1>$MONEY</h1>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <p style="margin:0; line-height:1.45; font-size:14px;" data-i18n="data_desc">
+          $MONEY is a community-driven mining token on TON. Users mine tokens directly in Telegram, complete tasks, invite friends, and stake to earn more. Designed for simplicity and fair distribution through active participation.
+        </p>
+      </div>
+      <div class="data-card">
+        <div class="data-logo"></div>
+        <div style="opacity:0.8; margin-bottom:6px; font-size:14px;" data-i18n="listing_date">Listing date</div>
+        <div style="font-size:20px; font-weight:800;" data-i18n="announced_soon">Will be announced soon</div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div class="label" data-i18n="tokenomics">TOKENOMICS</div>
+        <div style="font-weight:700;">1B $MONEY</div>
+      </div>
+      <div class="card" style="background:#1e2937; color:#fff; border:0; padding:16px;">
+        <div class="tokenomics-bar">
+          <div style="width:36%; background:#ef4444;"></div>
+          <div style="width:25%; background:#8b5cf6;"></div>
+          <div style="width:21%; background:#f97316;"></div>
+          <div style="width:8%; background:#10b981;"></div>
+          <div style="width:10%; background:#06b6d4;"></div>
+        </div>
+        <div class="token-item">
+          <div><span class="dot" style="background:#ef4444;"></span> <span data-i18n="community_mining">Community / Mining</span></div>
+          <div style="text-align:right;"><b>36%</b><div class="note" style="color:#aaa;">360M</div></div>
+        </div>
+        <div class="token-item">
+          <div><span class="dot" style="background:#8b5cf6;"></span> <span data-i18n="liquidity">Liquidity</span></div>
+          <div style="text-align:right;"><b>25%</b><div class="note" style="color:#aaa;">250M</div></div>
+        </div>
+        <div class="token-item">
+          <div><span class="dot" style="background:#f97316;"></span> <span data-i18n="team">Team</span></div>
+          <div style="text-align:right;"><b>21%</b><div class="note" style="color:#aaa;">210M</div></div>
+        </div>
+        <div class="token-item">
+          <div><span class="dot" style="background:#10b981;"></span> Foundation & Treasury Reserve</div>
+          <div style="text-align:right;"><b>8%</b><div class="note" style="color:#aaa;">80M</div></div>
+        </div>
+        <div class="token-item">
+          <div><span class="dot" style="background:#06b6d4;"></span> <span data-i18n="ecosystem">Ecosystem</span></div>
+          <div style="text-align:right;"><b>10%</b><div class="note" style="color:#aaa;">100M</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="friends" class="page">
+      <div class="friends-header">
+        <div class="label">MONEY</div>
+        <h1 data-i18n="friends">Friends</h1>
+        <p class="note" data-i18n="friends_desc">Invite friends and earn when they join both channels + connect wallet</p>
+      </div>
+
+      <div class="invite-card">
+        <div style="margin-bottom:10px;"><b data-i18n="invite_link">Your Invite Link</b></div>
+        <div class="addr" id="invite-link" style="margin-bottom:12px; word-break:break-all;"></div>
+        <div style="display:flex; gap:8px;">
+          <button class="pill" id="invite" style="flex:1;" data-i18n="copy">Copy</button>
+          <button class="pill" id="share-btn" style="flex:1; background:#2f80ed;" data-i18n="share">Share</button>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="ico">🏆</div>
+        <div class="grow">
+          <b data-i18n="available_rewards">Available Rewards</b>
+          <div class="note" id="ref-available">0 qualified · +100 $MONEY + 0.01 GRAM each</div>
+        </div>
+        <button class="pill" id="claim-ref" data-i18n="claim">Claim</button>
+      </div>
+
+      <div class="card">
+        <b data-i18n="your_friends">Your Friends</b>
+        <div id="friends-list" style="margin-top:12px;">
+          <div class="note" data-i18n="no_friends">No friends yet. Share your link!</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="leaderboard" class="page">
+      <div class="label">MONEY</div>
+      <h1>Leaderboard</h1>
+      <p class="note">Top miners by $MONEY balance</p>
+
+      <div class="my-rank-card" id="my-rank-card" style="display:none;">
+        <div class="note">Your Rank</div>
+        <b id="my-rank">#—</b>
+        <div class="note" id="my-rank-balance">0.00 $MONEY</div>
+      </div>
+
+      <div id="lb-top3" style="margin-bottom:20px;"></div>
+      <div class="card" id="lb-list">
+        <div class="note">Loading leaderboard...</div>
+      </div>
+    </section>
+
+    <section id="profile" class="page">
+      <div class="profile-header">
+        <div class="profile-avatar" id="avatar">M</div>
+        <div class="profile-info">
+          <h1 id="uname">Miner</h1>
+          <div class="note" id="handle"></div>
+          <div class="note" id="tgid"></div>
+          <div class="note" id="profile-level">Level 1</div>
+        </div>
+      </div>
+
+      <button class="btn lang-btn" id="open-lang" data-i18n="language">Languages</button>
+      <div id="ton-connect" style="margin:0 0 20px;"></div>
+
+      <div class="balance-box">
+        <div data-i18n="gram_balance">GRAM Balance</div>
+        <b id="profile-gram">0.00 GRAM</b>
+      </div>
+      <div class="balance-box">
+        <div data-i18n="money_balance">MONEY Balance</div>
+        <b id="mined">0 MONEY</b>
+      </div>
+
+      <div class="card">
+        <b data-i18n="withdraw_gram">Withdraw GRAM</b>
+        <div class="note" style="margin-bottom:8px;" data-i18n="only_gram">Only GRAM is withdrawable currently</div>
+        <input id="wamount" type="number" min="0.1" step="0.01" placeholder="Minimum 0.1 GRAM" />
+        <div class="note" data-i18n="min_gram">Minimum 0.1 GRAM · No fee</div>
+        <button class="btn" id="do-withdraw" style="margin-top:10px;" data-i18n="request_withdrawal">Request Withdrawal</button>
+        <div id="wmsg"></div>
+      </div>
+
+      <div class="card">
+        <b data-i18n="withdrawal_history">Withdrawal History</b>
+        <div id="whist" class="note" style="margin-top:8px;" data-i18n="no_requests">No requests yet</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="lang-modal" id="lang-modal">
+    <div class="lang-sheet">
+      <h3 data-i18n="language">Languages</h3>
+      <div class="lang-grid" id="lang-grid"></div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button data-page="profile">
+      <span class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </span>
+      <span data-i18n="profile">Profile</span>
+    </button>
+    <button data-page="tasks">
+      <span class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+      </span>
+      <span data-i18n="tasks">Tasks</span>
+    </button>
+    <button data-page="staking">
+      <span class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+          <polyline points="16 7 22 7 22 13"/>
+        </svg>
+      </span>
+      <span data-i18n="staking">Staking</span>
+    </button>
+    <button class="on" data-page="home">
+      <span class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.5 4.5l5 5"/>
+          <path d="M9 10l-6 6"/>
+          <path d="M3 16l2 2"/>
+          <path d="M13 5l6 6"/>
+          <path d="M9.5 9.5l5 5"/>
+        </svg>
+      </span>
+      <span data-i18n="mine">Mine</span>
+    </button>
+    <button data-page="data">
+      <span class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+      </span>
+      <span data-i18n="data">Data</span>
+    </button>
+    <button data-page="leaderboard">
+      <span class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+        </svg>
+      </span>
+      Leaderboard
+    </button>
+    <button data-page="friends">
+      <span class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </span>
+      <span data-i18n="friends">Friends</span>
+    </button>
+  </nav>
+
+  <script>
+    const LANGS = {
+      en: {
+        claim: "Claim", tasks_title: "MONEY Tasks", tasks_desc: "Complete tasks and watch ads to earn $MONEY",
+        daily_checkin: "Daily Check-in", check_in: "Check In", watch_ads: "Watch Ads",
+        money_community: "MONEY Community", money_collection: "MONEY (GRAM Payout)",
+        join_step: "Step 1: join the channel. Step 2: come back and claim.", join_channel: "1) JOIN CHANNEL",
+        staking: "Staking", staking_desc: "Stake $MONEY and earn 4% daily", staked: "Staked", pending: "Pending",
+        stake_money: "Stake $MONEY", stake: "Stake", claim_rewards: "Claim Rewards", unstake_all: "Unstake All",
+        data_desc: "$MONEY is a community-driven mining token on TON. Users mine tokens directly in Telegram, complete tasks, invite friends, and stake to earn more. Designed for simplicity and fair distribution through active participation.",
+        listing_date: "Listing date", announced_soon: "Will be announced soon", tokenomics: "TOKENOMICS",
+        community_mining: "Community / Mining", liquidity: "Liquidity", team: "Team", ecosystem: "Ecosystem",
+        friends: "Friends", friends_desc: "Invite friends and earn when they join both channels + connect wallet",
+        invite_link: "Your Invite Link", copy: "Copy", share: "Share", available_rewards: "Available Rewards",
+        your_friends: "Your Friends", no_friends: "No friends yet. Share your link!",
+        gram_balance: "GRAM Balance", money_balance: "MONEY Balance", withdraw_gram: "Withdraw GRAM",
+        only_gram: "Only GRAM is withdrawable currently", min_gram: "Minimum 0.1 GRAM · No fee",
+        request_withdrawal: "Request Withdrawal", withdrawal_history: "Withdrawal History", no_requests: "No requests yet",
+        language: "Languages", mine: "Mine", tasks: "Tasks", data: "Data", profile: "Profile"
+      },
+      zh: {
+        claim: "领取", tasks_title: "MONEY 任务", tasks_desc: "完成任务并观看广告以赚取 $MONEY",
+        daily_checkin: "每日签到", check_in: "签到", watch_ads: "观看广告",
+        money_community: "MONEY 社区", money_collection: "MONEY (GRAM 支付)",
+        join_step: "第一步：加入频道。第二步：回来领取。", join_channel: "1) 加入频道",
+        staking: "质押", staking_desc: "质押 $MONEY 并每日赚取 4%", staked: "已质押", pending: "待领取",
+        stake_money: "质押 $MONEY", stake: "质押", claim_rewards: "领取奖励", unstake_all: "全部解除质押",
+        data_desc: "$MONEY 是基于 TON 的社区驱动挖矿代币。用户可在 Telegram 中直接挖矿、完成任务、邀请好友并质押以赚取更多。设计简单，通过积极参与实现公平分配。",
+        listing_date: "上线日期", announced_soon: "即将公布", tokenomics: "代币经济学",
+        community_mining: "社区 / 挖矿", liquidity: "流动性", team: "团队", ecosystem: "生态系统",
+        friends: "好友", friends_desc: "邀请好友，当他们加入两个频道并连接钱包时获得奖励",
+        invite_link: "你的邀请链接", copy: "复制", share: "分享", available_rewards: "可领取奖励",
+        your_friends: "你的好友", no_friends: "还没有好友。分享你的链接！",
+        gram_balance: "GRAM 余额", money_balance: "MONEY 余额", withdraw_gram: "提现 GRAM",
+        only_gram: "目前仅支持提现 GRAM", min_gram: "最低 0.1 GRAM · 无手续费",
+        request_withdrawal: "申请提现", withdrawal_history: "提现记录", no_requests: "暂无记录",
+        language: "语言", mine: "挖矿", tasks: "任务", data: "数据", profile: "个人资料"
+      },
+      hi: {
+        claim: "दावा करें", tasks_title: "MONEY कार्य", tasks_desc: "कार्य पूरे करें और विज्ञापन देखें $MONEY कमाने के लिए",
+        daily_checkin: "दैनिक चेक-इन", check_in: "चेक इन", watch_ads: "विज्ञापन देखें",
+        money_community: "MONEY समुदाय", money_collection: "MONEY (GRAM भुगतान)",
+        join_step: "चरण 1: चैनल में शामिल हों। चरण 2: वापस आकर दावा करें।", join_channel: "1) चैनल में शामिल हों",
+        staking: "स्टेकिंग", staking_desc: "$MONEY स्टेक करें और रोज 4% कमाएं", staked: "स्टेक किया", pending: "लंबित",
+        stake_money: "$MONEY स्टेक करें", stake: "स्टेक", claim_rewards: "इनाम दावा करें", unstake_all: "सभी अनस्टेक करें",
+        data_desc: "$MONEY TON पर एक समुदाय-संचालित माइनिंग टोकन है। उपयोगकर्ता Telegram में सीधे टोकन माइन करते हैं, कार्य पूरे करते हैं, दोस्तों को आमंत्रित करते हैं और अधिक कमाने के लिए स्टेक करते हैं।",
+        listing_date: "लिस्टिंग तिथि", announced_soon: "जल्द घोषित किया जाएगा", tokenomics: "टोकनोमिक्स",
+        community_mining: "समुदाय / माइनिंग", liquidity: "लिक्विडिटी", team: "टीम", ecosystem: "इकोसिस्टम",
+        friends: "दोस्त", friends_desc: "दोस्तों को आमंत्रित करें और जब वे दोनों चैनलों में शामिल हों + वॉलेट कनेक्ट करें तो कमाएं",
+        invite_link: "आपका आमंत्रण लिंक", copy: "कॉपी", share: "शेयर", available_rewards: "उपलब्ध इनाम",
+        your_friends: "आपके दोस्त", no_friends: "अभी कोई दोस्त नहीं। अपना लिंक शेयर करें!",
+        gram_balance: "GRAM बैलेंस", money_balance: "MONEY बैलेंस", withdraw_gram: "GRAM निकालें",
+        only_gram: "अभी केवल GRAM निकाला जा सकता है", min_gram: "न्यूनतम 0.1 GRAM · कोई शुल्क नहीं",
+        request_withdrawal: "निकासी अनुरोध", withdrawal_history: "निकासी इतिहास", no_requests: "अभी कोई अनुरोध नहीं",
+        language: "भाषाएँ", mine: "माइन", tasks: "कार्य", data: "डेटा", profile: "प्रोफाइल"
+      },
+      es: {
+        claim: "Reclamar", tasks_title: "Tareas MONEY", tasks_desc: "Completa tareas y mira anuncios para ganar $MONEY",
+        daily_checkin: "Registro diario", check_in: "Registrarse", watch_ads: "Ver anuncios",
+        money_community: "Comunidad MONEY", money_collection: "MONEY (GRAM Payout)",
+        join_step: "Paso 1: únete al canal. Paso 2: vuelve y reclama.", join_channel: "1) UNIRSE AL CANAL",
+        staking: "Staking", staking_desc: "Haz staking de $MONEY y gana 4% diario", staked: "En staking", pending: "Pendiente",
+        stake_money: "Hacer staking de $MONEY", stake: "Stake", claim_rewards: "Reclamar recompensas", unstake_all: "Retirar todo",
+        data_desc: "$MONEY es un token de minería impulsado por la comunidad en TON. Los usuarios minan tokens directamente en Telegram, completan tareas, invitan amigos y hacen staking para ganar más.",
+        listing_date: "Fecha de listado", announced_soon: "Se anunciará pronto", tokenomics: "TOKENOMICS",
+        community_mining: "Comunidad / Minería", liquidity: "Liquidez", team: "Equipo", ecosystem: "Ecosistema",
+        friends: "Amigos", friends_desc: "Invita amigos y gana cuando se unan a ambos canales + conecten wallet",
+        invite_link: "Tu enlace de invitación", copy: "Copiar", share: "Compartir", available_rewards: "Recompensas disponibles",
+        your_friends: "Tus amigos", no_friends: "Aún no hay amigos. ¡Comparte tu enlace!",
+        gram_balance: "Saldo GRAM", money_balance: "Saldo MONEY", withdraw_gram: "Retirar GRAM",
+        only_gram: "Solo GRAM se puede retirar actualmente", min_gram: "Mínimo 0.1 GRAM · Sin comisión",
+        request_withdrawal: "Solicitar retiro", withdrawal_history: "Historial de retiros", no_requests: "Aún no hay solicitudes",
+        language: "Idiomas", mine: "Minar", tasks: "Tareas", data: "Datos", profile: "Perfil"
+      },
+      fr: {
+        claim: "Réclamer", tasks_title: "Tâches MONEY", tasks_desc: "Complétez des tâches et regardez des pubs pour gagner $MONEY",
+        daily_checkin: "Connexion quotidienne", check_in: "Se connecter", watch_ads: "Regarder des pubs",
+        money_community: "Communauté MONEY", money_collection: "MONEY (GRAM Payout)",
+        join_step: "Étape 1 : rejoindre le canal. Étape 2 : revenir et réclamer.", join_channel: "1) REJOINDRE LE CANAL",
+        staking: "Staking", staking_desc: "Stakez $MONEY et gagnez 4% par jour", staked: "Staké", pending: "En attente",
+        stake_money: "Staker $MONEY", stake: "Staker", claim_rewards: "Réclamer les récompenses", unstake_all: "Tout unstaker",
+        data_desc: "$MONEY est un token de minage communautaire sur TON. Les utilisateurs minent des tokens directement dans Telegram, complètent des tâches, invitent des amis et stakent pour gagner plus.",
+        listing_date: "Date de listing", announced_soon: "Sera annoncé bientôt", tokenomics: "TOKENOMICS",
+        community_mining: "Communauté / Minage", liquidity: "Liquidité", team: "Équipe", ecosystem: "Écosystème",
+        friends: "Amis", friends_desc: "Invitez des amis et gagnez quand ils rejoignent les deux canaux + connectent un wallet",
+        invite_link: "Votre lien d'invitation", copy: "Copier", share: "Partager", available_rewards: "Récompenses disponibles",
+        your_friends: "Vos amis", no_friends: "Pas encore d'amis. Partagez votre lien !",
+        gram_balance: "Solde GRAM", money_balance: "Solde MONEY", withdraw_gram: "Retirer GRAM",
+        only_gram: "Seul GRAM est retirable actuellement", min_gram: "Minimum 0.1 GRAM · Sans frais",
+        request_withdrawal: "Demander un retrait", withdrawal_history: "Historique des retraits", no_requests: "Aucune demande pour le moment",
+        language: "Langues", mine: "Miner", tasks: "Tâches", data: "Données", profile: "Profil"
+      },
+      ar: {
+        claim: "المطالبة", tasks_title: "مهام MONEY", tasks_desc: "أكمل المهام وشاهد الإعلانات لكسب $MONEY",
+        daily_checkin: "تسجيل يومي", check_in: "تسجيل الدخول", watch_ads: "مشاهدة الإعلانات",
+        money_community: "مجتمع MONEY", money_collection: "MONEY (GRAM دفع)",
+        join_step: "الخطوة 1: انضم إلى القناة. الخطوة 2: عد واطلب المكافأة.", join_channel: "1) انضم إلى القناة",
+        staking: "الستاكينغ", staking_desc: "قم بـ staking لـ $MONEY واكسب 4% يوميًا", staked: "مُستثمر", pending: "معلق",
+        stake_money: "ستيك $MONEY", stake: "ستيك", claim_rewards: "المطالبة بالمكافآت", unstake_all: "إلغاء الستاكينغ للكل",
+        data_desc: "$MONEY هو رمز تعدين مجتمعي على TON. يقوم المستخدمون بتعدين الرموز مباشرة في Telegram، وإكمال المهام، ودعوة الأصدقاء، والستاكينغ لكسب المزيد.",
+        listing_date: "تاريخ الإدراج", announced_soon: "سيتم الإعلان قريبًا", tokenomics: "الاقتصاديات الرمزية",
+        community_mining: "المجتمع / التعدين", liquidity: "السيولة", team: "الفريق", ecosystem: "النظام البيئي",
+        friends: "الأصدقاء", friends_desc: "ادعُ أصدقاء واكسب عندما ينضمون إلى القناتين + يربطون المحفظة",
+        invite_link: "رابط دعوتك", copy: "نسخ", share: "مشاركة", available_rewards: "المكافآت المتاحة",
+        your_friends: "أصدقاؤك", no_friends: "لا أصدقاء بعد. شارك رابطك!",
+        gram_balance: "رصيد GRAM", money_balance: "رصيد MONEY", withdraw_gram: "سحب GRAM",
+        only_gram: "يمكن سحب GRAM فقط حاليًا", min_gram: "الحد الأدنى 0.1 GRAM · بدون رسوم",
+        request_withdrawal: "طلب سحب", withdrawal_history: "سجل السحوبات", no_requests: "لا طلبات بعد",
+        language: "اللغات", mine: "تعدين", tasks: "المهام", data: "البيانات", profile: "الملف الشخصي"
+      },
+      pt: {
+        claim: "Reivindicar", tasks_title: "Tarefas MONEY", tasks_desc: "Complete tarefas e assista anúncios para ganhar $MONEY",
+        daily_checkin: "Check-in diário", check_in: "Fazer check-in", watch_ads: "Assistir anúncios",
+        money_community: "Comunidade MONEY", money_collection: "MONEY (GRAM Payout)",
+        join_step: "Passo 1: entre no canal. Passo 2: volte e reivindique.", join_channel: "1) ENTRAR NO CANAL",
+        staking: "Staking", staking_desc: "Faça stake de $MONEY e ganhe 4% diário", staked: "Em stake", pending: "Pendente",
+        stake_money: "Fazer stake de $MONEY", stake: "Stake", claim_rewards: "Reivindicar recompensas", unstake_all: "Retirar tudo",
+        data_desc: "$MONEY é um token de mineração impulsionado pela comunidade na TON. Usuários mineram tokens diretamente no Telegram, completam tarefas, convidam amigos e fazem stake para ganhar mais.",
+        listing_date: "Data de listagem", announced_soon: "Será anunciado em breve", tokenomics: "TOKENOMICS",
+        community_mining: "Comunidade / Mineração", liquidity: "Liquidez", team: "Equipe", ecosystem: "Ecossistema",
+        friends: "Amigos", friends_desc: "Convide amigos e ganhe quando eles entrarem em ambos os canais + conectarem a carteira",
+        invite_link: "Seu link de convite", copy: "Copiar", share: "Compartilhar", available_rewards: "Recompensas disponíveis",
+        your_friends: "Seus amigos", no_friends: "Ainda sem amigos. Compartilhe seu link!",
+        gram_balance: "Saldo GRAM", money_balance: "Saldo MONEY", withdraw_gram: "Sacar GRAM",
+        only_gram: "Apenas GRAM pode ser sacado atualmente", min_gram: "Mínimo 0.1 GRAM · Sem taxa",
+        request_withdrawal: "Solicitar saque", withdrawal_history: "Histórico de saques", no_requests: "Nenhuma solicitação ainda",
+        language: "Idiomas", mine: "Minerar", tasks: "Tarefas", data: "Dados", profile: "Perfil"
+      },
+      ru: {
+        claim: "Получить", tasks_title: "Задания MONEY", tasks_desc: "Выполняйте задания и смотрите рекламу, чтобы зарабатывать $MONEY",
+        daily_checkin: "Ежедневный вход", check_in: "Войти", watch_ads: "Смотреть рекламу",
+        money_community: "Сообщество MONEY", money_collection: "MONEY (GRAM Выплата)",
+        join_step: "Шаг 1: вступите в канал. Шаг 2: вернитесь и получите награду.", join_channel: "1) ВСТУПИТЬ В КАНАЛ",
+        staking: "Стейкинг", staking_desc: "Стейкайте $MONEY и получайте 4% в день", staked: "В стейкинге", pending: "Ожидает",
+        stake_money: "Стейкать $MONEY", stake: "Стейк", claim_rewards: "Получить награды", unstake_all: "Вывести всё",
+        data_desc: "$MONEY — это управляемый сообществом майнинг-токен на TON. Пользователи майнят токены прямо в Telegram, выполняют задания, приглашают друзей и делают стейкинг, чтобы зарабатывать больше.",
+        listing_date: "Дата листинга", announced_soon: "Будет объявлено скоро", tokenomics: "ТОКЕНОМИКА",
+        community_mining: "Сообщество / Майнинг", liquidity: "Ликвидность", team: "Команда", ecosystem: "Экосистема",
+        friends: "Друзья", friends_desc: "Приглашайте друзей и получайте награду, когда они вступят в оба канала + подключат кошелёк",
+        invite_link: "Ваша пригласительная ссылка", copy: "Копировать", share: "Поделиться", available_rewards: "Доступные награды",
+        your_friends: "Ваши друзья", no_friends: "Пока нет друзей. Поделитесь ссылкой!",
+        gram_balance: "Баланс GRAM", money_balance: "Баланс MONEY", withdraw_gram: "Вывести GRAM",
+        only_gram: "Сейчас можно выводить только GRAM", min_gram: "Минимум 0.1 GRAM · Без комиссии",
+        request_withdrawal: "Запросить вывод", withdrawal_history: "История выводов", no_requests: "Пока нет запросов",
+        language: "Языки", mine: "Майнинг", tasks: "Задания", data: "Данные", profile: "Профиль"
+      },
+      ja: {
+        claim: "受け取る", tasks_title: "MONEYタスク", tasks_desc: "タスクを完了し、広告を見て$MONEYを稼ごう",
+        daily_checkin: "毎日のチェックイン", check_in: "チェックイン", watch_ads: "広告を見る",
+        money_community: "MONEYコミュニティ", money_collection: "MONEY (GRAM 支払い)",
+        join_step: "ステップ1：チャンネルに参加。ステップ2：戻って受け取る。", join_channel: "1) チャンネルに参加",
+        staking: "ステーキング", staking_desc: "$MONEYをステーキングして毎日4%稼ぐ", staked: "ステーキング中", pending: "保留中",
+        stake_money: "$MONEYをステーキング", stake: "ステーキング", claim_rewards: "報酬を受け取る", unstake_all: "すべて解除",
+        data_desc: "$MONEYはTON上のコミュニティ主導のマイニングトークンです。ユーザーはTelegramで直接トークンをマイニングし、タスクを完了し、友達を招待し、ステーキングしてさらに稼ぎます。",
+        listing_date: "上場日", announced_soon: "近日発表予定", tokenomics: "トークノミクス",
+        community_mining: "コミュニティ / マイニング", liquidity: "流動性", team: "チーム", ecosystem: "エコシステム",
+        friends: "友達", friends_desc: "友達を招待し、両チャンネルに参加＋ウォレット接続で報酬を獲得",
+        invite_link: "招待リンク", copy: "コピー", share: "共有", available_rewards: "利用可能な報酬",
+        your_friends: "あなたの友達", no_friends: "まだ友達がいません。リンクを共有しましょう！",
+        gram_balance: "GRAM残高", money_balance: "MONEY残高", withdraw_gram: "GRAMを出金",
+        only_gram: "現在はGRAMのみ出金可能", min_gram: "最低 0.1 GRAM · 手数料なし",
+        request_withdrawal: "出金リクエスト", withdrawal_history: "出金履歴", no_requests: "まだリクエストなし",
+        language: "言語", mine: "マイニング", tasks: "タスク", data: "データ", profile: "プロフィール"
+      },
+      de: {
+        claim: "Beanspruchen", tasks_title: "MONEY Aufgaben", tasks_desc: "Erledige Aufgaben und schaue Werbung, um $MONEY zu verdienen",
+        daily_checkin: "Täglicher Check-in", check_in: "Einchecken", watch_ads: "Werbung ansehen",
+        money_community: "MONEY Community", money_collection: "MONEY (GRAM Auszahlung)",
+        join_step: "Schritt 1: Kanal beitreten. Schritt 2: Zurückkommen und beanspruchen.", join_channel: "1) KANAL BEITRETEN",
+        staking: "Staking", staking_desc: "Stake $MONEY und verdiene 4% täglich", staked: "Gestakt", pending: "Ausstehend",
+        stake_money: "$MONEY staken", stake: "Staken", claim_rewards: "Belohnungen beanspruchen", unstake_all: "Alles unstaken",
+        data_desc: "$MONEY ist ein community-getriebenes Mining-Token auf TON. Nutzer minen Tokens direkt in Telegram, erledigen Aufgaben, laden Freunde ein und staken, um mehr zu verdienen.",
+        listing_date: "Listungsdatum", announced_soon: "Wird bald bekannt gegeben", tokenomics: "TOKENOMICS",
+        community_mining: "Community / Mining", liquidity: "Liquidität", team: "Team", ecosystem: "Ökosystem",
+        friends: "Freunde", friends_desc: "Lade Freunde ein und verdiene, wenn sie beiden Kanälen beitreten + Wallet verbinden",
+        invite_link: "Dein Einladungslink", copy: "Kopieren", share: "Teilen", available_rewards: "Verfügbare Belohnungen",
+        your_friends: "Deine Freunde", no_friends: "Noch keine Freunde. Teile deinen Link!",
+        gram_balance: "GRAM Guthaben", money_balance: "MONEY Guthaben", withdraw_gram: "GRAM abheben",
+        only_gram: "Derzeit nur GRAM abhebbar", min_gram: "Minimum 0.1 GRAM · Keine Gebühr",
+        request_withdrawal: "Auszahlung anfordern", withdrawal_history: "Auszahlungsverlauf", no_requests: "Noch keine Anfragen",
+        language: "Sprachen", mine: "Minen", tasks: "Aufgaben", data: "Daten", profile: "Profil"
+      },
+      ko: {
+        claim: "받기", tasks_title: "MONEY 태스크", tasks_desc: "태스크를 완료하고 광고를 시청하여 $MONEY를 벌세요",
+        daily_checkin: "매일 출석", check_in: "출석하기", watch_ads: "광고 보기",
+        money_community: "MONEY 커뮤니티", money_collection: "MONEY (GRAM 지급)",
+        join_step: "1단계: 채널에 가입하세요. 2단계: 돌아와서 받으세요.", join_channel: "1) 채널 가입",
+        staking: "스테이킹", staking_desc: "$MONEY를 스테이킹하고 매일 4%를 벌으세요", staked: "스테이킹됨", pending: "대기 중",
+        stake_money: "$MONEY 스테이킹", stake: "스테이킹", claim_rewards: "보상 받기", unstake_all: "모두 언스테이킹",
+        data_desc: "$MONEY는 TON 기반의 커뮤니티 주도 채굴 토큰입니다. 사용자는 Telegram에서 직접 토큰을 채굴하고, 태스크를 완료하고, 친구를 초대하고, 스테이킹하여 더 많이 벌 수 있습니다.",
+        listing_date: "상장일", announced_soon: "곧 발표됩니다", tokenomics: "토크노믹스",
+        community_mining: "커뮤니티 / 채굴", liquidity: "유동성", team: "팀", ecosystem: "생태계",
+        friends: "친구", friends_desc: "친구를 초대하고 두 채널에 가입 + 지갑 연결 시 보상을 받으세요",
+        invite_link: "초대 링크", copy: "복사", share: "공유", available_rewards: "받을 수 있는 보상",
+        your_friends: "내 친구들", no_friends: "아직 친구가 없습니다. 링크를 공유하세요!",
+        gram_balance: "GRAM 잔액", money_balance: "MONEY 잔액", withdraw_gram: "GRAM 출금",
+        only_gram: "현재 GRAM만 출금 가능합니다", min_gram: "최소 0.1 GRAM · 수수료 없음",
+        request_withdrawal: "출금 요청", withdrawal_history: "출금 내역", no_requests: "아직 요청 없음",
+        language: "언어", mine: "채굴", tasks: "태스크", data: "데이터", profile: "프로필"
+      },
+      tr: {
+        claim: "Talep Et", tasks_title: "MONEY Görevleri", tasks_desc: "Görevleri tamamla ve reklam izle, $MONEY kazan",
+        daily_checkin: "Günlük Giriş", check_in: "Giriş Yap", watch_ads: "Reklam İzle",
+        money_community: "MONEY Topluluğu", money_collection: "MONEY (GRAM Ödeme)",
+        join_step: "Adım 1: kanala katıl. Adım 2: geri dön ve talep et.", join_channel: "1) KANALA KATIL",
+        staking: "Staking", staking_desc: "$MONEY stake et ve günlük %4 kazan", staked: "Stake Edildi", pending: "Beklemede",
+        stake_money: "$MONEY Stake Et", stake: "Stake", claim_rewards: "Ödülleri Talep Et", unstake_all: "Hepsini Çek",
+        data_desc: "$MONEY, TON üzerinde topluluk odaklı bir madencilik tokenidir. Kullanıcılar Telegram'da doğrudan token madenciliği yapar, görevleri tamamlar, arkadaşlarını davet eder ve daha fazla kazanmak için stake eder.",
+        listing_date: "Listeleme Tarihi", announced_soon: "Yakında duyurulacak", tokenomics: "TOKENOMICS",
+        community_mining: "Topluluk / Madencilik", liquidity: "Likidite", team: "Ekip", ecosystem: "Ekosistem",
+        friends: "Arkadaşlar", friends_desc: "Arkadaşlarını davet et ve her iki kanala katıldıklarında + cüzdan bağladıklarında kazan",
+        invite_link: "Davet Linkin", copy: "Kopyala", share: "Paylaş", available_rewards: "Mevcut Ödüller",
+        your_friends: "Arkadaşların", no_friends: "Henüz arkadaş yok. Linkini paylaş!",
+        gram_balance: "GRAM Bakiyesi", money_balance: "MONEY Bakiyesi", withdraw_gram: "GRAM Çek",
+        only_gram: "Şu anda sadece GRAM çekilebilir", min_gram: "Minimum 0.1 GRAM · Ücret yok",
+        request_withdrawal: "Çekim Talebi", withdrawal_history: "Çekim Geçmişi", no_requests: "Henüz talep yok",
+        language: "Diller", mine: "Madencilik", tasks: "Görevler", data: "Veri", profile: "Profil"
+      },
+      it: {
+        claim: "Riscuoti", tasks_title: "Compiti MONEY", tasks_desc: "Completa compiti e guarda annunci per guadagnare $MONEY",
+        daily_checkin: "Check-in giornaliero", check_in: "Fai check-in", watch_ads: "Guarda annunci",
+        money_community: "Community MONEY", money_collection: "MONEY (GRAM Payout)",
+        join_step: "Passo 1: unisciti al canale. Passo 2: torna e riscuoti.", join_channel: "1) UNISCITI AL CANALE",
+        staking: "Staking", staking_desc: "Fai staking di $MONEY e guadagna il 4% al giorno", staked: "In staking", pending: "In attesa",
+        stake_money: "Fai staking di $MONEY", stake: "Stake", claim_rewards: "Riscuoti ricompense", unstake_all: "Ritira tutto",
+        data_desc: "$MONEY è un token di mining guidato dalla community su TON. Gli utenti minano token direttamente in Telegram, completano compiti, invitano amici e fanno staking per guadagnare di più.",
+        listing_date: "Data di listing", announced_soon: "Sarà annunciato presto", tokenomics: "TOKENOMICS",
+        community_mining: "Community / Mining", liquidity: "Liquidità", team: "Team", ecosystem: "Ecosistema",
+        friends: "Amici", friends_desc: "Invita amici e guadagna quando si uniscono a entrambi i canali + collegano il wallet",
+        invite_link: "Il tuo link di invito", copy: "Copia", share: "Condividi", available_rewards: "Ricompense disponibili",
+        your_friends: "I tuoi amici", no_friends: "Ancora nessun amico. Condividi il tuo link!",
+        gram_balance: "Saldo GRAM", money_balance: "Saldo MONEY", withdraw_gram: "Preleva GRAM",
+        only_gram: "Attualmente solo GRAM è prelevabile", min_gram: "Minimo 0.1 GRAM · Nessuna commissione",
+        request_withdrawal: "Richiedi prelievo", withdrawal_history: "Cronologia prelievi", no_requests: "Nessuna richiesta ancora",
+        language: "Lingue", mine: "Mina", tasks: "Compiti", data: "Dati", profile: "Profilo"
+      },
+      id: {
+        claim: "Klaim", tasks_title: "Tugas MONEY", tasks_desc: "Selesaikan tugas dan tonton iklan untuk mendapatkan $MONEY",
+        daily_checkin: "Check-in Harian", check_in: "Check In", watch_ads: "Tonton Iklan",
+        money_community: "Komunitas MONEY", money_collection: "MONEY (GRAM Payout)",
+        join_step: "Langkah 1: bergabung ke channel. Langkah 2: kembali dan klaim.", join_channel: "1) GABUNG CHANNEL",
+        staking: "Staking", staking_desc: "Stake $MONEY dan dapatkan 4% per hari", staked: "Di-stake", pending: "Menunggu",
+        stake_money: "Stake $MONEY", stake: "Stake", claim_rewards: "Klaim Hadiah", unstake_all: "Unstake Semua",
+        data_desc: "$MONEY adalah token mining berbasis komunitas di TON. Pengguna menambang token langsung di Telegram, menyelesaikan tugas, mengundang teman, dan staking untuk mendapatkan lebih banyak.",
+        listing_date: "Tanggal Listing", announced_soon: "Akan diumumkan segera", tokenomics: "TOKENOMICS",
+        community_mining: "Komunitas / Mining", liquidity: "Likuiditas", team: "Tim", ecosystem: "Ekosistem",
+        friends: "Teman", friends_desc: "Undang teman dan dapatkan reward saat mereka bergabung kedua channel + menghubungkan wallet",
+        invite_link: "Link Undanganmu", copy: "Salin", share: "Bagikan", available_rewards: "Hadiah Tersedia",
+        your_friends: "Temanmu", no_friends: "Belum ada teman. Bagikan linkmu!",
+        gram_balance: "Saldo GRAM", money_balance: "Saldo MONEY", withdraw_gram: "Tarik GRAM",
+        only_gram: "Saat ini hanya GRAM yang bisa ditarik", min_gram: "Minimum 0.1 GRAM · Tanpa biaya",
+        request_withdrawal: "Minta Penarikan", withdrawal_history: "Riwayat Penarikan", no_requests: "Belum ada permintaan",
+        language: "Bahasa", mine: "Mining", tasks: "Tugas", data: "Data", profile: "Profil"
+      },
+      vi: {
+        claim: "Nhận", tasks_title: "Nhiệm vụ MONEY", tasks_desc: "Hoàn thành nhiệm vụ và xem quảng cáo để kiếm $MONEY",
+        daily_checkin: "Điểm danh hàng ngày", check_in: "Điểm danh", watch_ads: "Xem quảng cáo",
+        money_community: "Cộng đồng MONEY", money_collection: "MONEY (GRAM Payout)",
+        join_step: "Bước 1: tham gia kênh. Bước 2: quay lại và nhận.", join_channel: "1) THAM GIA KÊNH",
+        staking: "Staking", staking_desc: "Stake $MONEY và nhận 4% mỗi ngày", staked: "Đã stake", pending: "Đang chờ",
+        stake_money: "Stake $MONEY", stake: "Stake", claim_rewards: "Nhận phần thưởng", unstake_all: "Rút toàn bộ",
+        data_desc: "$MONEY là token khai thác do cộng đồng thúc đẩy trên TON. Người dùng khai thác token trực tiếp trong Telegram, hoàn thành nhiệm vụ, mời bạn bè và stake để kiếm thêm.",
+        listing_date: "Ngày niêm yết", announced_soon: "Sẽ được công bố sớm", tokenomics: "TOKENOMICS",
+        community_mining: "Cộng đồng / Khai thác", liquidity: "Thanh khoản", team: "Đội ngũ", ecosystem: "Hệ sinh thái",
+        friends: "Bạn bè", friends_desc: "Mời bạn bè và nhận thưởng khi họ tham gia cả hai kênh + kết nối ví",
+        invite_link: "Link mời của bạn", copy: "Sao chép", share: "Chia sẻ", available_rewards: "Phần thưởng có sẵn",
+        your_friends: "Bạn bè của bạn", no_friends: "Chưa có bạn bè. Chia sẻ link của bạn!",
+        gram_balance: "Số dư GRAM", money_balance: "Số dư MONEY", withdraw_gram: "Rút GRAM",
+        only_gram: "Hiện tại chỉ có thể rút GRAM", min_gram: "Tối thiểu 0.1 GRAM · Không phí",
+        request_withdrawal: "Yêu cầu rút tiền", withdrawal_history: "Lịch sử rút tiền", no_requests: "Chưa có yêu cầu",
+        language: "Ngôn ngữ", mine: "Khai thác", tasks: "Nhiệm vụ", data: "Dữ liệu", profile: "Hồ sơ"
+      }
+    };
+
+    const LANG_NAMES = {
+      en: "English", zh: "中文", hi: "हिन्दी", es: "Español", fr: "Français", ar: "العربية",
+      pt: "Português", ru: "Русский", ja: "日本語", de: "Deutsch", ko: "한국어",
+      tr: "Türkçe", it: "Italiano", id: "Bahasa Indonesia", vi: "Tiếng Việt"
+    };
+
+    let currentLang = localStorage.getItem("money-lang") || "en";
+
+    function applyLanguage() {
+      const t = LANGS[currentLang] || LANGS.en;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (t[key]) el.textContent = t[key];
+      });
+
+      const grid = document.getElementById("lang-grid");
+      if (grid) {
+        grid.innerHTML = Object.keys(LANG_NAMES).map(code => `
+          <div class="lang-option ${code === currentLang ? 'active' : ''}" data-lang="${code}">${LANG_NAMES[code]}</div>
+        `).join("");
+        grid.querySelectorAll(".lang-option").forEach(item => {
+          item.onclick = () => {
+            currentLang = item.dataset.lang;
+            localStorage.setItem("money-lang", currentLang);
+            applyLanguage();
+            document.getElementById("lang-modal").classList.remove("show");
+          };
+        });
+      }
+    }
+
+    const CYCLE = 4 * 60 * 60 * 1000;
+    const KEY = "money-miner-fixed-v28";
+    const BOOST_KEY = "money-boost";
+    const BOT = "moneytokenairdrop_bot";
+    let startedAt = Date.now(), claimed = 0, bonus = 0, gram = 0, address = "", myId = "", walletBtn = null, joined = false, history = [], doneTasks = [], friends = [], refs = 0;
+    let boostUntil = 0;
+
+    const $ = id => document.getElementById(id);
+    const initData = () => (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || "";
+    const inviteUrl = () => `https://t.me/${BOT}/money?startapp=${myId}`;
+
+    function load() {
+      try {
+        const s = JSON.parse(localStorage.getItem(KEY) || "{}");
+        startedAt = s.startedAt || Date.now();
+        claimed = Number(s.claimed) || 0;
+        bonus = Number(s.bonus) || 0;
+        gram = Number(s.gram) || 0;
+        history = s.history || [];
+        doneTasks = s.doneTasks || [];
+        joined = !!s.joined;
+        boostUntil = Number(localStorage.getItem(BOOST_KEY) || 0);
+      } catch (e) {}
+    }
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify({ startedAt, claimed, bonus, gram, history, doneTasks, joined }));
+      syncBalance();
+    }
+
+    function syncBalance() {
+      if (!myId) return;
+      const total = claimed + bonus;
+      fetch("/save-balance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ balance: total, initData: initData() })
+      }).catch(() => {});
+    }
+
+    function getLevel(balance) {
+      if (balance >= 5000) return 5;
+      if (balance >= 1500) return 4;
+      if (balance >= 500) return 3;
+      if (balance >= 100) return 2;
+      return 1;
+    }
+
+    function isBoosted() {
+      return Date.now() < boostUntil;
+    }
+
+    function elapsed() { return Math.max(0, Date.now() - startedAt); }
+    function currentMined() {
+      const e = Math.min(elapsed(), CYCLE);
+      let rate = (e / CYCLE) * 20;
+      if (isBoosted()) rate *= 1.5;
+      return Math.min(rate, 20);
+    }
+
+    function renderFriendsList() {
+      const list = document.getElementById("friends-list");
+      if (!list) return;
+      if (!friends.length) {
+        list.innerHTML = `<div class="note" data-i18n="no_friends">No friends yet. Share your link!</div>`;
+        applyLanguage();
+        return;
+      }
+      list.innerHTML = friends.map(f => `
+        <div class="friend-item">
+          <div class="friend-avatar">${(f.name || "M").slice(0,1)}</div>
+          <div class="grow">
+            <b>${f.name || "Miner"}</b>
+            <div class="note">ID ${f.id}</div>
+          </div>
+          <div class="${f.qualified ? 'status-qualified' : 'status-pending'}">${f.qualified ? "Qualified" : "Pending"}</div>
+        </div>
+      `).join("");
+    }
+
+    async function loadMyRank() {
+      if (!myId) return;
+      try {
+        const rankRes = await fetch(`/my-rank?id=${myId}`);
+        const rankData = await rankRes.json();
+        if (rankData.ok && rankData.rank) {
+          const mineRank = document.getElementById("mine-rank");
+          if (mineRank) mineRank.textContent = "#" + rankData.rank;
+        }
+      } catch (e) {}
+    }
+
+    async function loadLeaderboard() {
+      const list = document.getElementById("lb-list");
+      const top3 = document.getElementById("lb-top3");
+      const myRankCard = document.getElementById("my-rank-card");
+      const myRankEl = document.getElementById("my-rank");
+      const myRankBalance = document.getElementById("my-rank-balance");
+
+      if (!list) return;
+
+      list.innerHTML = `<div class="note">Loading...</div>`;
+      if (top3) top3.innerHTML = "";
+      if (myRankCard) myRankCard.style.display = "none";
+
+      try {
+        const res = await fetch("/leaderboard");
+        const data = await res.json();
+
+        if (!data.ok || !data.users || data.users.length === 0) {
+          list.innerHTML = `<div class="note">No miners on the leaderboard yet</div>`;
+        } else {
+          const users = data.users;
+          const colors = ["#fbbf24", "#9ca3af", "#d97706"];
+
+          if (top3 && users.length > 0) {
+            const top = users.slice(0, 3);
+            top3.innerHTML = `
+              <div style="display:flex; gap:10px; justify-content:center; margin-bottom:8px;">
+                ${top.map((u, i) => {
+                  const avatar = u.photo 
+                    ? `<div class="friend-avatar" style="margin:0 auto 8px; background:url('${u.photo}') center/cover no-repeat;"></div>`
+                    : `<div class="friend-avatar" style="margin:0 auto 8px; background:#fff; color:#000;">${(u.name || "M").slice(0,1)}</div>`;
+                  return `
+                    <div style="flex:1; background:#000; color:#fff; border-radius:16px; padding:12px; text-align:center;">
+                      ${avatar}
+                      <b style="font-size:14px;">${u.name || "Miner"}</b>
+                      <div style="font-size:18px; font-weight:800; margin:6px 0; color:${colors[i]};">#${i+1}</div>
+                      <div style="font-weight:700;">${Number(u.balance).toFixed(2)} $MONEY</div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `;
+          }
+
+          const rest = users.slice(3);
+          if (rest.length === 0) {
+            list.innerHTML = `<div class="note">No more miners</div>`;
+          } else {
+            list.innerHTML = rest.map((u, i) => {
+              const avatar = u.photo 
+                ? `<div class="friend-avatar" style="background:url('${u.photo}') center/cover no-repeat;"></div>`
+                : `<div class="friend-avatar">${(u.name || "M").slice(0,1)}</div>`;
+              return `
+                <div class="lb-item">
+                  <div class="lb-rank">#${i + 4}</div>
+                  ${avatar}
+                  <div class="lb-name">${u.name || "Miner"}</div>
+                  <div class="lb-balance">${Number(u.balance).toFixed(2)} $MONEY</div>
+                </div>
+              `;
+            }).join("");
+          }
+        }
+
+        if (myId) {
+          const rankRes = await fetch(`/my-rank?id=${myId}`);
+          const rankData = await rankRes.json();
+          if (rankData.ok && rankData.rank) {
+            if (myRankCard) myRankCard.style.display = "block";
+            if (myRankEl) myRankEl.textContent = "#" + rankData.rank;
+            if (myRankBalance) myRankBalance.textContent = Number(rankData.balance).toFixed(2) + " $MONEY";
+            const mineRank = document.getElementById("mine-rank");
+            if (mineRank) mineRank.textContent = "#" + rankData.rank;
+          }
+        }
+      } catch (e) {
+        list.innerHTML = `<div class="note">Could not load leaderboard</div>`;
+      }
+    }
+
+    function updateBoostUI() {
+      const btn = document.getElementById("boost-ad");
+      const status = document.getElementById("boost-status");
+      if (!btn || !status) return;
+
+      if (isBoosted()) {
+        const remaining = boostUntil - Date.now();
+        const h = Math.floor(remaining / 3600000);
+        const m = Math.floor((remaining % 3600000) / 60000);
+        btn.disabled = true;
+        btn.textContent = `${h}h ${m}m left`;
+        status.textContent = "";
+      } else {
+        btn.disabled = false;
+        btn.textContent = "Watch Ad to Boost Mining (2h · x1.5)";
+        status.textContent = "";
+      }
+    }
+
+    function paint() {
+      const mined = currentMined();
+      const stopped = elapsed() >= CYCLE;
+      if ($("reward")) $("reward").textContent = "+" + mined.toFixed(6);
+      if ($("claim")) $("claim").textContent = stopped ? (LANGS[currentLang]?.claim || "Claim") + " (Stopped)" : (LANGS[currentLang]?.claim || "Claim");
+
+      const total = claimed + bonus;
+      const heldEl = $("held");
+      if (heldEl) heldEl.innerHTML = `<span class="money-icon"></span><span>${total.toFixed(6)}</span>`;
+      if ($("mined")) $("mined").textContent = total.toFixed(6) + " MONEY";
+      if ($("gram-balance")) $("gram-balance").textContent = gram.toFixed(2);
+      if ($("profile-gram")) $("profile-gram").textContent = gram.toFixed(2) + " GRAM";
+      if ($("invite-link")) $("invite-link").textContent = myId ? inviteUrl() : "Open inside Telegram";
+      if ($("ref-available")) $("ref-available").textContent = refs + " qualified · +100 $MONEY + 0.01 GRAM each";
+      if ($("claim-ref")) $("claim-ref").disabled = refs === 0;
+      if ($("whist")) $("whist").textContent = history.join("\n") || (LANGS[currentLang]?.no_requests || "No requests yet");
+      if (myId) {
+        if ($("tgid")) $("tgid").textContent = "ID " + myId;
+        if ($("card-id")) $("card-id").textContent = "ID " + myId;
+      }
+
+      const level = getLevel(total);
+      const badge = document.getElementById("level-badge");
+      if (badge) badge.innerHTML = `<span>Level ${level}</span>`;
+      const profileLevel = document.getElementById("profile-level");
+      if (profileLevel) profileLevel.textContent = "Level " + level;
+
+      updateBoostUI();
+      renderFriendsList();
+      try { updateStakingUI(); } catch (e) {}
+      try { updateAdUI(); } catch (e) {}
+      try { updateCheckinUI(); } catch (e) {}
+    }
+
+    load(); paint(); setInterval(paint, 1000);
+
+    if ($("claim")) $("claim").onclick = () => {
+      const mined = currentMined();
+      if (mined <= 0) return;
+
+      if (typeof show_12467153 === "function") {
+        show_12467153('pop').then(() => {
+          claimed += mined;
+          startedAt = Date.now();
+          save();
+          paint();
+        }).catch(() => {
+          alert("Ad not available. Try again later.");
+        });
+      } else {
+        claimed += mined;
+        startedAt = Date.now();
+        save();
+        paint();
+      }
+    };
+
+    const boostBtn = document.getElementById("boost-ad");
+    if (boostBtn) boostBtn.onclick = () => {
+      if (isBoosted()) return;
+
+      if (typeof show_12467153 === "function") {
+        show_12467153('pop').then(() => {
+          boostUntil = Date.now() + 2 * 60 * 60 * 1000;
+          localStorage.setItem(BOOST_KEY, boostUntil);
+          paint();
+        }).catch(() => {
+          alert("Ad not available. Try again later.");
+        });
+      } else {
+        boostUntil = Date.now() + 2 * 60 * 60 * 1000;
+        localStorage.setItem(BOOST_KEY, boostUntil);
+        paint();
+      }
+    };
+
+    document.querySelectorAll(".go[data-task]").forEach((btn) => {
+      if (doneTasks.includes(btn.dataset.task)) { 
+        btn.textContent = "Joined"; 
+        btn.classList.add("done"); 
+        btn.disabled = true;
+      }
+      btn.onclick = async () => {
+        if (btn.classList.contains("done") || btn.dataset.busy === "1") return;
+        if (btn.dataset.step !== "check") {
+          btn.dataset.step = "check";
+          btn.textContent = "2) CHECK AND CLAIM";
+          try {
+            if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink) Telegram.WebApp.openTelegramLink(btn.dataset.url);
+            else window.open(btn.dataset.url, "_blank");
+          } catch (e) {}
+          return;
+        }
+        btn.dataset.busy = "1";
+        btn.textContent = "Checking...";
+        try {
+          const res = await fetch("/check-join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: btn.dataset.task, initData: initData() }) });
+          const data = await res.json();
+          if (!data.ok) { btn.dataset.busy = "0"; btn.textContent = "Join first, then tap again"; return; }
+          const reward = Number(btn.dataset.reward) || 0;
+          if (!doneTasks.includes(btn.dataset.task)) {
+            bonus += reward;
+            doneTasks.push(btn.dataset.task);
+          }
+          btn.textContent = "Joined";
+          btn.classList.add("done");
+          btn.disabled = true;
+          save();
+          paint();
+        } catch (e) {
+          btn.dataset.busy = "0";
+          btn.textContent = "Could not check. Tap again";
+        }
+      };
+    });
+
+    if ($("invite")) $("invite").onclick = async () => { try { await navigator.clipboard.writeText(inviteUrl()); $("invite").textContent = "Copied"; setTimeout(() => applyLanguage(), 1500); } catch (e) {} };
+
+    if ($("share-btn")) $("share-btn").onclick = () => {
+      const text = "Join MONEY mining on Telegram and earn with me!";
+      const url = inviteUrl();
+      if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink) {
+        Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+      } else {
+        window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, "_blank");
+      }
+    };
+
+    if ($("claim-ref")) $("claim-ref").onclick = async () => {
+      if (!refs) return;
+      try {
+        const res = await fetch("/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "claim", initData: initData() }) });
+        const data = await res.json();
+        if (!data.ok) return;
+        bonus += data.paid * 100;
+        gram += data.paid * 0.01;
+        friends = data.friends || friends;
+        refs = 0;
+        save();
+        paint();
+      } catch (e) {}
+    };
+
+    if ($("do-withdraw")) $("do-withdraw").onclick = async () => {
+      const amount = Number($("wamount").value);
+      if (!address) { note("Connect wallet first", true); return; }
+      if (!amount || amount < 0.1) { note("Minimum is 0.1 GRAM", true); return; }
+      if (gram < amount) { note("Insufficient GRAM balance", true); return; }
+      note("Sending request...");
+      try {
+        const res = await fetch("/withdraw", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount, wallet: address, initData: initData(), type: "GRAM" }) });
+        const data = await res.json();
+        if (!data.ok) { note(data.error || "Failed", true); return; }
+        gram -= amount;
+        history = (data.items || []).map((x) => x.net + " GRAM · " + x.status);
+        $("wamount").value = "";
+        note("Request received.");
+        save();
+        paint();
+      } catch (e) { note("Could not reach server", true); }
+    };
+
+    document.querySelectorAll(".nav button").forEach((btn) => btn.onclick = () => {
+      document.querySelectorAll(".nav button").forEach((b) => b.classList.remove("on"));
+      document.querySelectorAll(".page").forEach((p) => p.classList.remove("on"));
+      btn.classList.add("on");
+      const page = $(btn.dataset.page);
+      if (page) page.classList.add("on");
+      if (btn.dataset.page === "leaderboard") loadLeaderboard();
+    });
+
+    function openMine() {
+      if ($("gate-status")) $("gate-status").textContent = "Verified. Opening the mine...";
+      setTimeout(() => { if ($("gate")) $("gate").classList.add("hide"); }, 300);
+    }
+
+    window.onloadTurnstile = function () {
+      if (!window.turnstile) {
+        if ($("gate-status")) $("gate-status").textContent = "Verification skipped. Opening...";
+        setTimeout(openMine, 500);
+        return;
+      }
+      turnstile.render("#turnstile-box", {
+        sitekey: "0x4AAAAAAGnkb_zqoJtPHnek",
+        theme: "light",
+        callback: openMine,
+        "error-callback": function () { if ($("gate-status")) $("gate-status").textContent = "Verification issue. Opening..."; setTimeout(openMine, 500); },
+        "timeout-callback": function () { if ($("gate-status")) $("gate-status").textContent = "Timed out. Opening..."; setTimeout(openMine, 500); }
+      });
+    };
+
+    setTimeout(() => {
+      if ($("gate") && !$("gate").classList.contains("hide")) {
+        if ($("gate-status")) $("gate-status").textContent = "Opening the mine...";
+        openMine();
+      }
+    }, 8000);
+
+    try {
+      const u = Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
+      if (u) {
+        myId = String(u.id);
+        const name = u.first_name || "Miner";
+        if ($("uname")) $("uname").textContent = name;
+        if ($("card-user")) $("card-user").textContent = name;
+        if ($("handle")) $("handle").textContent = u.username ? "@" + u.username : "";
+        if ($("tgid")) $("tgid").textContent = "ID " + myId;
+        if ($("card-id")) $("card-id").textContent = "ID " + myId;
+        if ($("avatar")) {
+          if (u.photo_url) {
+            $("avatar").style.backgroundImage = `url('${u.photo_url}')`;
+            $("avatar").style.backgroundSize = "cover";
+            $("avatar").style.backgroundPosition = "center";
+            $("avatar").textContent = "";
+          } else {
+            $("avatar").textContent = name.slice(0, 1);
+          }
+        }
+        syncBalance();
+        loadMyRank();
+      }
+      const start = Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.start_param;
+      if (start && start !== myId && !joined) {
+        joined = true;
+        save();
+        fetch("/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "join", inviter: start, initData: initData() }) });
+      }
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+
+      (async () => {
+        if (!myId) return;
+        try {
+          const res = await fetch(`/referral?id=${myId}`);
+          const data = await res.json();
+          friends = data.friends || [];
+          refs = friends.filter(f => f.qualified && !f.paid).length;
+          paint();
+        } catch (e) {}
+      })();
+    } catch (e) {}
+
+    try {
+      const ui = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: "https://moneytokenairdrop.gurmessa747.workers.dev/tonconnect-manifest.json" });
+      walletBtn = document.createElement("button");
+      walletBtn.className = "action wallet";
+      walletBtn.textContent = "Connect Wallet";
+      walletBtn.onclick = () => ui.openModal();
+      if ($("ton-connect")) $("ton-connect").appendChild(walletBtn);
+      ui.onStatusChange(async (wallet) => {
+        address = wallet && wallet.account ? wallet.account.address : "";
+        walletBtn.textContent = address ? "Wallet connected" : "Connect Wallet";
+        walletBtn.classList.toggle("connected", !!address);
+        if (address) {
+          fetch("/referral", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "qualify", initData: initData() }) });
+        }
+        paint();
+      });
+    } catch (e) {}
+
+    function note(text, bad) {
+      const el = $("wmsg");
+      if (!el) return;
+      el.textContent = text;
+      el.className = bad ? "bad show" : "show";
+    }
+
+    // ===== DAILY CHECK-IN (10 to 16 MONEY) =====
+    const CHECKIN_KEY = "money-checkin";
+    const REWARDS = [10, 11, 12, 13, 14, 15, 16];
+    let checkin = { day: 0, last: 0 };
+
+    function loadCheckin() {
+      try {
+        const s = JSON.parse(localStorage.getItem(CHECKIN_KEY) || "{}");
+        checkin = { day: s.day || 0, last: s.last || 0 };
+      } catch (e) {}
+      updateCheckinUI();
+    }
+
+    function saveCheckin() {
+      localStorage.setItem(CHECKIN_KEY, JSON.stringify(checkin));
+    }
+
+    function formatTime(ms) {
+      if (ms <= 0) return "00:00:00";
+      const h = Math.floor(ms / 3600000);
+      const m = Math.floor((ms % 3600000) / 60000);
+      const s = Math.floor((ms % 60000) / 1000);
+      return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+    }
+
+    function updateCheckinUI() {
+      const nextDay = checkin.day % 7;
+      const reward = REWARDS[nextDay];
+      const rewardEl = document.getElementById("checkin-reward");
+      const statusEl = document.getElementById("checkin-status");
+      const btn = document.getElementById("checkin-btn");
+      const daysEl = document.getElementById("checkin-days");
+
+      if (rewardEl) rewardEl.textContent = `Day ${nextDay + 1} · +${reward} $MONEY`;
+      if (daysEl) {
+        daysEl.innerHTML = REWARDS.map((r, i) => {
+          let cls = "day-box";
+          if (i < (checkin.day % 7)) cls += " claimed";
+          if (i === nextDay) cls += " active";
+          return `<div class="${cls}">D${i+1}<br>${r}</div>`;
+        }).join("");
+      }
+
+      const elapsed = Date.now() - checkin.last;
+      const cooldown = 24 * 60 * 60 * 1000;
+      const remaining = Math.max(0, cooldown - elapsed);
+
+      if (btn) {
+        if (remaining > 0) {
+          btn.disabled = true;
+          btn.textContent = formatTime(remaining);
+        } else {
+          btn.disabled = false;
+          btn.textContent = LANGS[currentLang]?.check_in || "Check In";
+        }
+      }
+      if (statusEl) {
+        statusEl.textContent = remaining > 0 ? "Next check-in available in the timer above" : "Ready to check in!";
+      }
+    }
+
+    const checkinBtn = document.getElementById("checkin-btn");
+    if (checkinBtn) checkinBtn.onclick = () => {
+      const elapsed = Date.now() - checkin.last;
+      if (elapsed < 24 * 60 * 60 * 1000) return;
+
+      const nextDay = checkin.day % 7;
+      const reward = REWARDS[nextDay];
+      bonus += reward;
+      checkin.day++;
+      checkin.last = Date.now();
+      save();
+      saveCheckin();
+      paint();
+      updateCheckinUI();
+    };
+
+    loadCheckin();
+
+    // ===== ADS (5 MONEY) =====
+    const AD_KEY = "money-ads-data";
+    const MAX_ADS = 10;
+    let adData = { count: 0, lastReset: Date.now() };
+
+    function loadAds() {
+      try {
+        const s = JSON.parse(localStorage.getItem(AD_KEY) || "{}");
+        if (s.lastReset && Date.now() - s.lastReset > 24 * 60 * 60 * 1000) {
+          adData = { count: 0, lastReset: Date.now() };
+        } else {
+          adData = { count: s.count || 0, lastReset: s.lastReset || Date.now() };
+        }
+      } catch (e) {}
+      updateAdUI();
+    }
+
+    function saveAds() {
+      localStorage.setItem(AD_KEY, JSON.stringify(adData));
+    }
+
+    function updateAdUI() {
+      const left = Math.max(0, MAX_ADS - adData.count);
+      const countEl = document.getElementById("ad-count");
+      const leftEl = document.getElementById("ad-left");
+      const fill = document.getElementById("ad-fill");
+      const btn = document.getElementById("watch-ad");
+      if (countEl) countEl.textContent = `${adData.count}/${MAX_ADS}`;
+      if (leftEl) leftEl.textContent = `${left} left today`;
+      if (fill) fill.style.width = `${(adData.count / MAX_ADS) * 100}%`;
+      if (btn) btn.disabled = left === 0;
+    }
+
+    const watchBtn = document.getElementById("watch-ad");
+    if (watchBtn) watchBtn.onclick = () => {
+      if (adData.count >= MAX_ADS) return;
+
+      if (typeof show_12467153 === "function") {
+        show_12467153('pop').then(() => {
+          bonus += 5;
+          adData.count++;
+          save();
+          saveAds();
+          paint();
+          updateAdUI();
+          alert("+5 $MONEY added to your balance");
+        }).catch(() => {
+          alert("Ad not available. Try again later.");
+        });
+      } else {
+        bonus += 5;
+        adData.count++;
+        save();
+        saveAds();
+        paint();
+        updateAdUI();
+        alert("+5 $MONEY added to your balance");
+      }
+    };
+
+    loadAds();
+
+    // ===== STAKING (4% daily = 1460% APY) =====
+    const STAKE_KEY = "money-stake-data";
+    let stakeData = { amount: 0, lastUpdate: Date.now() };
+
+    function loadStake() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STAKE_KEY) || "{}");
+        stakeData = { amount: Number(s.amount) || 0, lastUpdate: s.lastUpdate || Date.now() };
+      } catch (e) {}
+    }
+
+    function saveStake() {
+      localStorage.setItem(STAKE_KEY, JSON.stringify(stakeData));
+    }
+
+    function getPending() {
+      if (stakeData.amount <= 0) return 0;
+      const days = (Date.now() - stakeData.lastUpdate) / (1000 * 60 * 60 * 24);
+      return stakeData.amount * 0.04 * days; // 4% per day
+    }
+
+    function updateStakingUI() {
+      const pending = getPending();
+      const stakedEl = document.getElementById("staked-amount");
+      const pendingEl = document.getElementById("pending-rewards");
+      if (stakedEl) stakedEl.textContent = stakeData.amount.toFixed(6) + " $MONEY";
+      if (pendingEl) pendingEl.textContent = pending.toFixed(6) + " $MONEY";
+    }
+
+    function stakeMsg(text) {
+      const el = document.getElementById("stake-msg");
+      if (el) el.textContent = text;
+    }
+
+    const stakeBtn = document.getElementById("stake-btn");
+    if (stakeBtn) stakeBtn.onclick = () => {
+      const amt = Number(document.getElementById("stake-amount").value);
+      const total = claimed + bonus;
+      if (!amt || amt <= 0) { stakeMsg("Enter a valid amount"); return; }
+      if (amt > total) { stakeMsg("Insufficient balance"); return; }
+
+      if (bonus >= amt) bonus -= amt;
+      else { claimed -= (amt - bonus); bonus = 0; }
+
+      const pending = getPending();
+      stakeData.amount += amt + pending;
+      stakeData.lastUpdate = Date.now();
+      save();
+      saveStake();
+      paint();
+      document.getElementById("stake-amount").value = "";
+      stakeMsg("Staked successfully!");
+    };
+
+    const claimStakeBtn = document.getElementById("claim-stake");
+    if (claimStakeBtn) claimStakeBtn.onclick = () => {
+      const pending = getPending();
+      if (pending <= 0) { stakeMsg("No rewards to claim"); return; }
+      bonus += pending;
+      stakeData.lastUpdate = Date.now();
+      save();
+      saveStake();
+      paint();
+      stakeMsg("Rewards claimed!");
+    };
+
+    const unstakeBtn = document.getElementById("unstake-btn");
+    if (unstakeBtn) unstakeBtn.onclick = () => {
+      if (stakeData.amount <= 0) { stakeMsg("Nothing staked"); return; }
+      const pending = getPending();
+      bonus += stakeData.amount + pending;
+      stakeData.amount = 0;
+      stakeData.lastUpdate = Date.now();
+      save();
+      saveStake();
+      paint();
+      stakeMsg("Unstaked successfully!");
+    };
+
+    loadStake();
+    updateStakingUI();
+
+    // Language modal
+    const openLang = document.getElementById("open-lang");
+    const langModal = document.getElementById("lang-modal");
+    if (openLang) openLang.onclick = () => langModal.classList.add("show");
+    if (langModal) langModal.onclick = (e) => { if (e.target === langModal) langModal.classList.remove("show"); };
+
+    applyLanguage();
+  </script>
+</body>
+  </html>
