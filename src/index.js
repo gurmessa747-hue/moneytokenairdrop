@@ -81,10 +81,8 @@ async function handleReferral(request, env) {
       const inviter = body.inviter;
       if (!inviter || inviter === String(user.id)) return Response.json({ ok: false });
 
-      // Save reverse mapping so we know who invited this user
       await write(env, `invitedBy:${user.id}`, { inviter });
 
-      // Add to inviter's friends list
       const key = `ref:${inviter}`;
       const data = await read(env, key) || { friends: [] };
       if (!data.friends.find(f => f.id === String(user.id))) {
@@ -104,7 +102,6 @@ async function handleReferral(request, env) {
     }
 
     if (body.action === "qualify") {
-      // Find who invited this user
       const invitedBy = await read(env, `invitedBy:${user.id}`);
       if (!invitedBy || !invitedBy.inviter) return Response.json({ ok: true });
 
@@ -115,7 +112,6 @@ async function handleReferral(request, env) {
       const friend = data.friends.find(f => f.id === String(user.id));
       if (!friend || friend.qualified) return Response.json({ ok: true });
 
-      // Check both channels
       let joinedCommunity = false;
       let joinedCollection = false;
 
@@ -135,7 +131,6 @@ async function handleReferral(request, env) {
       friend.joinedCommunity = joinedCommunity;
       friend.joinedCollection = joinedCollection;
 
-      // Only qualify if wallet connected AND both channels joined
       if (friend.walletConnected && friend.joinedCommunity && friend.joinedCollection) {
         friend.qualified = true;
       }
@@ -287,7 +282,8 @@ async function handleMyRank(request, env) {
     const userId = url.searchParams.get("id");
     if (!userId) return Response.json({ ok: false });
 
-    const list = await env.REFERRALS.list({ prefix: "balance:", limit: 1000 });
+    // Increased limit so it can find ranks even with many users
+    const list = await env.REFERRALS.list({ prefix: "balance:", limit: 5000 });
     const users = [];
 
     for (const key of list.keys) {
@@ -312,4 +308,4 @@ async function handleMyRank(request, env) {
   } catch (e) {
     return Response.json({ ok: false });
   }
-}
+  }
