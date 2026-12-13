@@ -14,9 +14,6 @@ export default {
     if (url.pathname === "/admin-mark-paid") return handleMarkPaid(request, env);
     if (url.pathname === "/admin") return handleAdmin(request, env);
     if (url.pathname === "/save-balance") return handleSaveBalance(request, env);
-    if (url.pathname === "/get-balance") return handleGetBalance(request, env);
-    if (url.pathname === "/leaderboard") return handleLeaderboard(request, env);
-    if (url.pathname === "/my-rank") return handleMyRank(request, env);
     return env.ASSETS.fetch(request);
   }
 };
@@ -249,78 +246,6 @@ async function handleSaveBalance(request, env) {
     };
     await write(env, key, data);
     return Response.json({ ok: true });
-  } catch (e) {
-    return Response.json({ ok: false });
-  }
-}
-
-async function handleGetBalance(request, env) {
-  try {
-    const url = new URL(request.url);
-    const userId = url.searchParams.get("id");
-    if (!userId) return Response.json({ ok: false });
-
-    const data = await read(env, `balance:${userId}`);
-    return Response.json({
-      ok: true,
-      balance: data ? data.balance : 0
-    });
-  } catch (e) {
-    return Response.json({ ok: false, balance: 0 });
-  }
-}
-
-async function handleLeaderboard(request, env) {
-  try {
-    const list = await env.REFERRALS.list({ prefix: "balance:", limit: 200 });
-    const users = [];
-
-    for (const key of list.keys) {
-      const data = await read(env, key.name);
-      if (data && typeof data.balance === "number" && data.balance > 0) {
-        users.push(data);
-      }
-    }
-
-    users.sort((a, b) => b.balance - a.balance);
-
-    return Response.json({
-      ok: true,
-      users: users.slice(0, 50)
-    });
-  } catch (e) {
-    return Response.json({ ok: false, users: [] });
-  }
-}
-
-async function handleMyRank(request, env) {
-  try {
-    const url = new URL(request.url);
-    const userId = url.searchParams.get("id");
-    if (!userId) return Response.json({ ok: false });
-
-    const list = await env.REFERRALS.list({ prefix: "balance:", limit: 5000 });
-    const users = [];
-
-    for (const key of list.keys) {
-      const data = await read(env, key.name);
-      if (data && typeof data.balance === "number" && data.balance > 0) {
-        users.push(data);
-      }
-    }
-
-    users.sort((a, b) => b.balance - a.balance);
-
-    const index = users.findIndex(u => u.id === userId);
-    const rank = index >= 0 ? index + 1 : null;
-    const myData = index >= 0 ? users[index] : null;
-
-    return Response.json({
-      ok: true,
-      rank,
-      balance: myData ? myData.balance : 0,
-      total: users.length
-    });
   } catch (e) {
     return Response.json({ ok: false });
   }
