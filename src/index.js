@@ -14,6 +14,7 @@ export default {
     if (url.pathname === "/admin-mark-paid") return handleMarkPaid(request, env);
     if (url.pathname === "/admin") return handleAdmin(request, env);
     if (url.pathname === "/save-balance") return handleSaveBalance(request, env);
+    if (url.pathname === "/get-balance") return handleGetBalance(request, env);
     if (url.pathname === "/leaderboard") return handleLeaderboard(request, env);
     if (url.pathname === "/my-rank") return handleMyRank(request, env);
     return env.ASSETS.fetch(request);
@@ -253,6 +254,22 @@ async function handleSaveBalance(request, env) {
   }
 }
 
+async function handleGetBalance(request, env) {
+  try {
+    const url = new URL(request.url);
+    const userId = url.searchParams.get("id");
+    if (!userId) return Response.json({ ok: false });
+
+    const data = await read(env, `balance:${userId}`);
+    return Response.json({
+      ok: true,
+      balance: data ? data.balance : 0
+    });
+  } catch (e) {
+    return Response.json({ ok: false, balance: 0 });
+  }
+}
+
 async function handleLeaderboard(request, env) {
   try {
     const list = await env.REFERRALS.list({ prefix: "balance:", limit: 200 });
@@ -282,7 +299,6 @@ async function handleMyRank(request, env) {
     const userId = url.searchParams.get("id");
     if (!userId) return Response.json({ ok: false });
 
-    // Increased limit so it can find ranks even with many users
     const list = await env.REFERRALS.list({ prefix: "balance:", limit: 5000 });
     const users = [];
 
@@ -308,4 +324,4 @@ async function handleMyRank(request, env) {
   } catch (e) {
     return Response.json({ ok: false });
   }
-  }
+}
