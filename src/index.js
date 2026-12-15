@@ -90,9 +90,7 @@ async function handleReferral(request, env) {
           photo: user.photo_url || "",
           qualified: false,
           paid: false,
-          walletConnected: false,
-          joinedCommunity: false,
-          joinedCollection: false
+          walletConnected: false
         });
         await write(env, key, data);
       }
@@ -110,28 +108,9 @@ async function handleReferral(request, env) {
       const friend = data.friends.find(f => f.id === String(user.id));
       if (!friend || friend.qualified) return Response.json({ ok: true });
 
-      let joinedCommunity = false;
-      let joinedCollection = false;
-
-      try {
-        const res1 = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${CHANNELS.community}&user_id=${user.id}`);
-        const d1 = await res1.json();
-        joinedCommunity = ["member", "administrator", "creator"].includes(d1.result?.status);
-      } catch (e) {}
-
-      try {
-        const res2 = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMember?chat_id=${CHANNELS.collection}&user_id=${user.id}`);
-        const d2 = await res2.json();
-        joinedCollection = ["member", "administrator", "creator"].includes(d2.result?.status);
-      } catch (e) {}
-
+      // Only wallet connection is required now
       friend.walletConnected = true;
-      friend.joinedCommunity = joinedCommunity;
-      friend.joinedCollection = joinedCollection;
-
-      if (friend.walletConnected && friend.joinedCommunity && friend.joinedCollection) {
-        friend.qualified = true;
-      }
+      friend.qualified = true;
 
       await write(env, key, data);
       return Response.json({ ok: true });
